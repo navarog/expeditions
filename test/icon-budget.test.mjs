@@ -5,7 +5,7 @@
 // bundles every file in src/assets/icons that matches, used or not.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { capFor, MAX_BYTES } from "../scripts/icon-caps.mjs";
@@ -119,4 +119,17 @@ test("no unreferenced image is bundled", () => {
     /\.(png|jpe?g|webp|gif|svg|avif)$/.test(f)
   );
   for (const f of others) assert.ok(code.includes(`assets/${f}`), `src/assets/${f} is unused`);
+});
+
+test("the maintainer scripts read images that exist", () => {
+  // For example scripts/make-icons.mjs, which draws the favicons from the Team icon's master.
+  const scriptsDir = path.join(root, "scripts");
+  const scripts = readdirSync(scriptsDir).filter((f) => f.endsWith(".mjs"));
+  const named = scripts.flatMap((f) =>
+    [...readFileSync(path.join(scriptsDir, f), "utf8").matchAll(
+      /["'`]((?:src|scripts|public)\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|svg))["'`]/g
+    )].map((m) => [f, m[1]])
+  );
+  const missing = named.filter(([, p]) => !existsSync(path.join(root, p)));
+  assert.deepEqual(missing, []);
 });
