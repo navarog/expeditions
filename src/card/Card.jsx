@@ -19,7 +19,7 @@ function renderImagesInText(text, splitSentences = false) {
         <img
           className="icon"
           key={index}
-          src={require(`../assets/icons/${part}.png`)}
+          src={require(`../assets/icons/${part}.webp`)}
           alt={part}
         />
       );

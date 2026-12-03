@@ -11,7 +11,7 @@ const MechCard = ({ data }) => {
           {["Power", "Guile"].map((resource) => (
             <div className="mech-resource" key={resource}>
               <img
-                src={require(`../assets/icons/${resource}-v2.png`)}
+                src={require(`../assets/icons/${resource}-v2.webp`)}
                 alt={resource}
               />
               <span>{data[resource.toLowerCase()]}</span>
@@ -31,7 +31,7 @@ const MechCard = ({ data }) => {
         <div>{renderImagesInText(data.ability)}</div>
         {data.note && <div className="mech-note">{data.note}</div>}
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.png`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
     </div>
   );
 };

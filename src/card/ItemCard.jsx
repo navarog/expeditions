@@ -7,7 +7,7 @@ const ItemCard = ({ data }) => {
         <div className="left-column">
           <img
             className="core-icon"
-            src={require(`../assets/icons/${data.core}-v2.png`)}
+            src={require(`../assets/icons/${data.core}-v2.webp`)}
             alt={data.core}
           />
           <div className="benefit">{renderImagesInText(data.benefit)}</div>
@@ -19,7 +19,7 @@ const ItemCard = ({ data }) => {
         <div className="right-column">
           <img
             className="type-icon"
-            src={require(`../assets/icons/Item.png`)}
+            src={require(`../assets/icons/Item.webp`)}
             alt="item"
           />
         </div>
@@ -27,7 +27,7 @@ const ItemCard = ({ data }) => {
       <div className="lower-container">
         <img
           className="worker"
-          src={require(`../assets/icons/Worker${data.worker}-v2.png`)}
+          src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
           alt="meeple"
         />
         <div className="card-id">{data.number}</div>
@@ -37,13 +37,13 @@ const ItemCard = ({ data }) => {
         <div className="coin-wrapper">
           <img
             className="coin-icon"
-            src={require(`../assets/icons/Coin.png`)}
+            src={require(`../assets/icons/Coin.webp`)}
             alt="coin"
           />
           <div className="coin-value">{data.coins}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.png`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
     </div>
   );
 };
