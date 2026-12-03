@@ -220,7 +220,7 @@ function Search({ cardState, triggerSearch }) {
                     }}
                   >
                     {stats.type.mech || 0}
-                    <span className="search-count-label">mechs</span>
+                    <span className="search-count-label">{stats.type.mech === 1 ? "mech" : "mechs"}</span>
                   </div>
                 </Tooltip>
               </div>

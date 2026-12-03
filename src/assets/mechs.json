@@ -62,8 +62,8 @@
   {
     "name": "Mole",
     "type": "mech",
-    "ability": "Whenever you Gather, you may trash a map to act as if corruption is not covering a benefit.",
-    "note": "This does not remove the corruption tokens at your location. Example: If you Gather on location 10 (gain a purple worker or Meld), you may choose the Meld benefit even if it’s covered by one or more corruption tokens. This does not allow you to gain both benefits at location 10.",
+    "ability": "Whenever you Gather, you may trash a map to act as if corruption is not covering a benefit. This does not remove the corruption tokens at your location.",
+    "note": "Example: If you Gather on location 10 (gain a purple worker or Meld), you may choose the Meld benefit even if it’s covered by one or more corruption tokens. This does not allow you to gain both benefits at location 10.",
     "power": 1,
     "guile": 5,
     "expansion": "gc",

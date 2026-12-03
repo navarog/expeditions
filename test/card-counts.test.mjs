@@ -9,7 +9,7 @@
 //   "Components", and page 3, "Initial setup".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../src/assets/${name}`, import.meta.url)));
 const cards = load("cards.json");
@@ -67,6 +67,38 @@ test("every mech has its ability and starting resources", () => {
     // resources in total, split between power and guile.
     assert.equal(mech.power + mech.guile, 6, `${mech.name}: power + guile`);
   }
+});
+
+test("starting power and guile are the values printed on the mech cards", () => {
+  // Counted from the power and guile icons of the 7 mech cards on GC
+  // rulebook p. 4. Pinned per mech, so a swap of power and guile is caught.
+  assert.deepEqual(
+    Object.fromEntries(mechs.map((mech) => [mech.name, [mech.power, mech.guile]])),
+    {
+      "Tatanka": [4, 2],
+      "Marsh Strider": [0, 6],
+      "Odin’s Wrath": [2, 4],
+      "Lumberjack": [6, 0],
+      "Highlander": [3, 3],
+      "Scarecrow": [5, 1],
+      "Mole": [1, 5],
+    },
+  );
+});
+
+test("every icon a mech shows exists", () => {
+  // MechCard shows the Power and Guile icons, the expansion badge and any
+  // [Icon] in the ability text, all loaded as src/assets/icons/<name>.webp.
+  const names = new Set(["Power-v2", "Guile-v2"]);
+  for (const mech of mechs) {
+    if (mech.expansion !== "core") names.add(`${mech.expansion}-expansion`);
+    for (const [, name] of mech.ability.matchAll(/\[(.*?)\]/g)) names.add(name);
+  }
+  for (const name of names) {
+    assert.ok(existsSync(new URL(`../src/assets/icons/${name}.webp`, import.meta.url)), `${name}.webp is missing`);
+  }
+  const code = readFileSync(new URL("../src/card/MechCard.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(code, /\.png`/, "MechCard asks for a PNG icon");
 });
 
 test("ids are unique and match each entry's place in the list", () => {
