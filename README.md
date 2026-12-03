@@ -154,6 +154,6 @@ The mech data comes from the rulebooks Stonemaier Games publishes for download o
 
 Credits:
 
-- [League Gothic](https://fonts.google.com/specimen/League+Gothic) by The League Gothic Project Authors, loaded from Google Fonts, under the SIL Open Font License 1.1.
+- [League Gothic](https://github.com/theleagueof/league-gothic) by The League Gothic Project Authors, under the SIL Open Font License 1.1, not the MIT licence. The font file is served from the site itself, not from Google Fonts; `src/assets/fonts/README.md` lists it with its licence text and where it comes from.
 - Built with React, MUI, Emotion and react-infinite-scroll-component (MIT licence) and FlexSearch (Apache License 2.0). Each library keeps its own licence.
 - Started from [Create React App](https://github.com/facebook/create-react-app) (MIT licence).
