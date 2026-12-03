@@ -1,0 +1,104 @@
+// Smoke tests for the production build. They run at 1280x800 ("desktop") and
+// 390x844 ("phone"); see playwright.config.mjs.
+import { test, expect, expectHealthyPage, imagesSettled } from "./fixtures.mjs";
+
+const cards = (page) => page.locator(".cards-container .card");
+const searchBox = (page) =>
+  page.getByRole("textbox", { name: "Search the card names, abilities, or numbers" });
+const typeCounter = (page, alt) =>
+  page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) });
+// The mech counter has a "mech"/"mechs" label instead of an icon.
+const mechCounter = (page) => page.locator(".search-count").filter({ hasText: /mechs?$/ });
+const openFilters = (page) => page.locator("#panel1-header").getByTestId("ExpandMoreIcon").click();
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("./");
+  await expect(cards(page).first()).toBeVisible();
+});
+
+test("the page is not blank and cards render", async ({ page, context }) => {
+  await expect(page).toHaveTitle("Expeditions Card Search");
+  await expect(searchBox(page)).toBeVisible();
+  // The first 30 cards are shown; infinite scroll adds more later.
+  await expect(cards(page)).toHaveCount(30);
+  await expect(typeCounter(page, "Team Icon")).toHaveText("20");
+  await expect(typeCounter(page, "Item Icon")).toHaveText("30");
+  await expect(typeCounter(page, "Meteorite Icon")).toHaveText("25");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(mechCounter(page)).toHaveText("7mechs");
+  await imagesSettled(page);
+  // The analytics tag is in the page; the request was blocked, not sent.
+  expect(context.analyticsBlocked.length).toBeGreaterThan(0);
+  expectHealthyPage(page);
+});
+
+test("a search finds a known card", async ({ page }) => {
+  await searchBox(page).fill("Akiko");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).first().locator(".name")).toHaveText("AKIKO");
+  expectHealthyPage(page);
+});
+
+test("a nonsense search shows no cards and zero counts", async ({ page }) => {
+  // The site has no "no results" message; the empty state is an empty list
+  // with every counter at 0.
+  await searchBox(page).fill("qqzzxxvv");
+  await expect(cards(page)).toHaveCount(0);
+  for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon", "Quest Icon"]) {
+    await expect(typeCounter(page, alt)).toHaveText("0");
+  }
+  await expect(mechCounter(page)).toHaveText("0mechs");
+  expectHealthyPage(page);
+});
+
+test("the card type filter narrows the list to quests", async ({ page }) => {
+  for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon"]) {
+    await typeCounter(page, alt).click();
+  }
+  await mechCounter(page).click();
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(cards(page)).toHaveCount(30);
+  const types = await cards(page).locator(".type").allTextContents();
+  expect(new Set(types)).toEqual(new Set(["quest"]));
+  expectHealthyPage(page);
+});
+
+test("the expansion filter narrows the list to Gears of Corruption", async ({ page }) => {
+  await openFilters(page);
+  await page.getByAltText("core expansion", { exact: true }).click();
+  await expect(typeCounter(page, "Team Icon")).toHaveText("8");
+  await expect(typeCounter(page, "Item Icon")).toHaveText("5");
+  await expect(typeCounter(page, "Meteorite Icon")).toHaveText("0");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("0");
+  await expect(mechCounter(page)).toHaveText("2mechs");
+  // 13 cards and the 2 new mech mats.
+  await expect(cards(page)).toHaveCount(15);
+  await expect(cards(page).locator("img.expansion-icon")).toHaveCount(15);
+  expectHealthyPage(page);
+});
+
+test("a card's details are readable", async ({ page }) => {
+  await searchBox(page).fill("Akiko");
+  const card = cards(page).first();
+  await expect(card.locator(".name")).toHaveText("AKIKO");
+  await expect(card.locator(".type")).toHaveText("character");
+  await expect(card.locator(".team-number")).toHaveText("I");
+  await expect(card.locator(".ability")).toContainText("Gain 1 face-up meteorite OR Solve");
+  await imagesSettled(page);
+  const broken = await card
+    .locator("img")
+    .evaluateAll((imgs) => imgs.filter((i) => !i.naturalWidth).map((i) => i.alt));
+  expect(broken, "card images that did not load").toEqual([]);
+  // The card fits inside the window, so nothing is cut off on a phone.
+  const box = await card.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  expectHealthyPage(page);
+});
+
+test("scrolling down loads more cards", async ({ page }) => {
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => cards(page).count()).toBeGreaterThan(30);
+  expectHealthyPage(page);
+});
