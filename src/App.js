@@ -5,6 +5,7 @@ import cards from "./assets/cards.json";
 import mechs from "./assets/mechs.json";
 import Card from "./card/Card";
 import Search, { handleSearch } from "./search/Search";
+import Footer, { SiteNote } from "./footer/Footer";
 
 const DISPLAYED_CARDS_INCREMENT = 30;
 
@@ -24,6 +25,8 @@ function App() {
     [cardState.filteredCardIds, displayedCardsCount]
   );
 
+  const hasMore = displayedCardIds.length < cardState.filteredCardIds.length;
+
   function displayMoreCards() {
     setDisplayedCardsCount(displayedCardsCount + DISPLAYED_CARDS_INCREMENT);
   }
@@ -31,10 +34,13 @@ function App() {
   return (
     <div className="App">
       <Search cardState={cardState} triggerSearch={triggerSearch} />
+      <div className="page-bar page-edge">
+        <SiteNote site="expeditions" />
+      </div>
       <InfiniteScroll
         dataLength={displayedCardIds.length}
         next={displayMoreCards}
-        hasMore={displayedCardIds.length < cardState.filteredCardIds.length}
+        hasMore={hasMore}
       >
         <div className="cards-container">
           {displayedCardIds.map((id) => (
@@ -42,6 +48,14 @@ function App() {
           ))}
         </div>
       </InfiniteScroll>
+      {/* The footer waits until the whole list is shown; while more cards
+          load on scroll it would keep jumping away. SiteNote above the
+          cards carries the disclaimer and the sister links meanwhile. */}
+      {!hasMore && (
+        <div className="page-edge">
+          <Footer site="expeditions" />
+        </div>
+      )}
     </div>
   );
 }

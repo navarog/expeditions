@@ -43,3 +43,20 @@ input::placeholder {
     }
 }
 
+
+/* The short note about the site, between the search panel and the cards. */
+.page-bar {
+    display: flex;
+    margin-bottom: 20px;
+}
+
+/* Line the note and the footer up with the card grid's own padding. */
+.App .page-edge {
+    padding: 0 30px;
+}
+
+@media (min-width: 700px) {
+    .App .page-edge {
+        padding: 0 100px;
+    }
+}
