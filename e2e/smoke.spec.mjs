@@ -1,6 +1,6 @@
 // Smoke tests for the production build. They run at 1280x800 ("desktop") and
 // 390x844 ("phone"); see playwright.config.mjs.
-import { test, expect, expectHealthyPage, imagesSettled } from "./fixtures.mjs";
+import { test, expect, expectHealthyPage, imagesSettled, openFilters } from "./fixtures.mjs";
 
 const cards = (page) => page.locator(".cards-container .card");
 const searchBox = (page) =>
@@ -9,7 +9,6 @@ const typeCounter = (page, alt) =>
   page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) });
 // The mech counter has a "mech"/"mechs" label instead of an icon.
 const mechCounter = (page) => page.locator(".search-count").filter({ hasText: /mechs?$/ });
-const openFilters = (page) => page.locator("#panel1-header").getByTestId("ExpandMoreIcon").click();
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
@@ -58,8 +57,9 @@ test("the card type filter narrows the list to quests", async ({ page }) => {
   await mechCounter(page).click();
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
   await expect(cards(page)).toHaveCount(30);
-  const types = await cards(page).locator(".type").allTextContents();
-  expect(new Set(types)).toEqual(new Set(["quest"]));
+  // The quest count and the number of cards read the same before the clicks
+  // take effect, so the types themselves are waited for.
+  await expect(cards(page).locator(".type")).toHaveText(Array(30).fill("quest"));
   expectHealthyPage(page);
 });
 
