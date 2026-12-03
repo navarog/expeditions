@@ -6,6 +6,7 @@ import mechs from "./assets/mechs.json";
 import Card from "./card/Card";
 import Search, { handleSearch } from "./search/Search";
 import Footer, { SiteNote } from "./footer/Footer";
+import ConsentBanner from "./consent/ConsentBanner";
 
 const DISPLAYED_CARDS_INCREMENT = 30;
 
@@ -34,6 +35,7 @@ function App() {
   return (
     <div className="App">
       <Search cardState={cardState} triggerSearch={triggerSearch} />
+      <ConsentBanner site="expeditions" measurementId="G-61D8ZC6NQQ" />
       <div className="page-bar page-edge">
         <SiteNote site="expeditions" />
       </div>
