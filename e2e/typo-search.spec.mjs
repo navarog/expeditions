@@ -54,10 +54,10 @@ test("a guess is never a card the filters remove", async ({ page }) => {
 });
 
 test("a text whose matches the filters remove is not a typo", async ({ page }) => {
-  // "recon" finds Recon Drone, an item. With items off the list is empty, and
-  // Recover a Stolen Map, which "recon" could be the start of, is not offered.
-  await typeCounter(page, "Item Icon").click();
-  await searchBox(page).fill("recon");
+  // "change" is in the text of one meteorite. With meteorites off the list is
+  // empty, and Changa, one letter away, is not offered.
+  await typeCounter(page, "Meteorite Icon").click();
+  await searchBox(page).fill("change");
   await expect(cards(page)).toHaveCount(0);
   await expect(note(page)).toHaveCount(0);
 });
