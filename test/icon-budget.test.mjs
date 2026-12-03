@@ -133,3 +133,28 @@ test("the maintainer scripts read images that exist", () => {
   const missing = named.filter(([, p]) => !existsSync(path.join(root, p)));
   assert.deepEqual(missing, []);
 });
+
+test("every folder of images is named in the licence notes", () => {
+  // The game's images are not covered by the MIT licence, and README and NOTICE say where
+  // they are. Moving images to a folder the notes do not name would quietly put them under
+  // it. A folder counts as named when it or a folder above it is.
+  const skip = new Set(["node_modules", "build", ".git", "test"]);
+  const imageDirs = (dir) =>
+    readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) => {
+      const rel = dir ? `${dir}/${e.name}` : e.name;
+      if (e.isDirectory()) return skip.has(e.name) ? [] : imageDirs(rel);
+      return dir && /\.(png|jpe?g|webp|gif|svg|avif|ico)$/i.test(e.name) ? [dir] : [];
+    });
+  const readme = readFileSync(path.join(root, "README.md"), "utf8").split(/^## Licence and credits$/m)[1] ?? "";
+  const notice = readFileSync(path.join(root, "NOTICE"), "utf8");
+  // Only a folder written as a folder counts: "scripts/icons/" names scripts/icons, but
+  // "scripts/cards.xlsx" does not name scripts.
+  const names = (text, folder) =>
+    new RegExp(`(^|[\\s\`(])${folder.replace(/[.]/g, "\\.")}/(?=[\\s,.;:\`)]|$)`).test(text);
+  const named = (text, dir) =>
+    dir.split("/").some((_, i, parts) => names(text, parts.slice(0, i + 1).join("/")));
+  for (const dir of new Set(imageDirs(""))) {
+    assert.ok(named(readme, dir), `README's licence section does not name ${dir}/`);
+    assert.ok(named(notice, dir), `NOTICE does not name ${dir}/`);
+  }
+});
