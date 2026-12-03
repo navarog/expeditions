@@ -19,13 +19,19 @@ import QuestIcon from "../assets/icons/Quest.webp";
 
 const cardIndex = createIndex();
 
+// How many of the two lists are in the index. Until both are, a text that
+// finds nothing may only be early, so no names are guessed for it.
+let indexed = 0;
+
 import("../assets/cards.json").then((cards) => {
   cards.default
     .forEach((card) => cardIndex.add(card));
+  indexed++;
 });
 
 import("../assets/mechs.json").then((mechs) => {
   mechs.default.forEach((mech) => cardIndex.add(mech));
+  indexed++;
 });
 
 const fields = [
@@ -35,8 +41,8 @@ const fields = [
   // "conditions",
 ];
 
-// Built on the first search that finds nothing, from the cards App holds;
-// see src/suggest/suggest.mjs.
+// Built on the first search that finds nothing, from the cards App holds
+// (the same list for the whole visit); see src/suggest/suggest.mjs.
 let names;
 
 export function handleSearch(state, query) {
@@ -52,7 +58,7 @@ export function handleSearch(state, query) {
   // misspelt name: show the closest names that pass the same filters, in
   // order of closeness. A text that matched anything keeps its own result,
   // even when the filters leave nothing of it.
-  if (query.text && !searchedIds.length) {
+  if (query.text && !searchedIds.length && indexed === 2) {
     names = names || nameSuggester(state.allCards);
     const { ids, guess } = suggestIds(names, query.text, passesFilters);
     return { ...state, filteredCardIds: ids, guessFor: guess ? query.text : null };
