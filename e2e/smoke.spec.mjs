@@ -1,6 +1,6 @@
 // Smoke tests for the production build. They run at 1280x800 ("desktop") and
 // 390x844 ("phone"); see playwright.config.mjs.
-import { test, expect, expectHealthyPage, imagesSettled } from "./fixtures.mjs";
+import { test, expect, expectHealthyPage, imagesSettled, openFilters } from "./fixtures.mjs";
 
 const cards = (page) => page.locator(".cards-container .card");
 const searchBox = (page) =>
@@ -9,7 +9,6 @@ const typeCounter = (page, alt) =>
   page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) });
 // The mech counter has a "mech"/"mechs" label instead of an icon.
 const mechCounter = (page) => page.locator(".search-count").filter({ hasText: /mechs?$/ });
-const openFilters = (page) => page.locator("#panel1-header").getByTestId("ExpandMoreIcon").click();
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
