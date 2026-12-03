@@ -5,8 +5,8 @@
 // The screenshot is the site's main view at 1280x800 from a local production build.
 const CONFIG = {
   // The team emblem the site's favicon already showed: the white disc inside
-  // the metal ring of src/assets/icons/Team.png (177x177).
-  source: "src/assets/icons/Team.png",
+  // the metal ring of the master scripts/icons/Team.png (177x177).
+  source: "scripts/icons/Team.png",
   disc: { cx: 88, cy: 88, r: 71 },
   background: "#463b35", // dark brown of src/assets/background.jpg
   fit: 0.86,

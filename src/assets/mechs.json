@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Tatanka",
+    "type": "mech",
+    "ability": "You may Solve, Upgrade, and Meld up to 5 times each.",
+    "note": "The default maximum for each category is 4.",
+    "power": 4,
+    "guile": 2,
+    "expansion": "core",
+    "id": 115
+  },
+  {
+    "name": "Marsh Strider",
+    "type": "mech",
+    "ability": "Your Move range is 1–4 locations.",
+    "note": "The default Move range is 1–3.",
+    "power": 0,
+    "guile": 6,
+    "expansion": "core",
+    "id": 116
+  },
+  {
+    "name": "Odin’s Wrath",
+    "type": "mech",
+    "ability": "You may trash a map at any time on your turn to gain [Power], [Guile], or $1.",
+    "note": "This refers to map tokens in your supply. There is no limit—beyond the remaining maps in your supply—to the number of times you can use this ability on your turn.",
+    "power": 2,
+    "guile": 4,
+    "expansion": "core",
+    "id": 117
+  },
+  {
+    "name": "Lumberjack",
+    "type": "mech",
+    "ability": "Whenever you Vanquish, reduce the cost of the first corruption of each color by 1.",
+    "note": "This reduces the cost of the 20-value corruption token to 18. Example: The top corruption at a location is 4-orange, so it only costs 3 power to Vanquish. If the next corruption is 4-turquoise, it costs 3 guile. If it is 4-orange instead, it costs 4 power to gain using the same Vanquish ability.",
+    "power": 6,
+    "guile": 0,
+    "expansion": "core",
+    "id": 118
+  },
+  {
+    "name": "Highlander",
+    "type": "mech",
+    "ability": "You may gain cards directly to your hand.",
+    "note": "By default, gained cards are placed in the active row.",
+    "power": 3,
+    "guile": 3,
+    "expansion": "core",
+    "id": 119
+  },
+  {
+    "name": "Scarecrow",
+    "type": "mech",
+    "ability": "Whenever you finish a Refresh turn, you may trash a map to perform 1 action (Move, Play, or Gather).",
+    "note": "This adds at most 1 action to each Refresh turn and applies only to Refresh turns (not to other abilities/benefits that allow you to refresh).",
+    "power": 5,
+    "guile": 1,
+    "expansion": "gc",
+    "id": 120
+  },
+  {
+    "name": "Mole",
+    "type": "mech",
+    "ability": "Whenever you Gather, you may trash a map to act as if corruption is not covering a benefit. This does not remove the corruption tokens at your location.",
+    "note": "Example: If you Gather on location 10 (gain a purple worker or Meld), you may choose the Meld benefit even if it’s covered by one or more corruption tokens. This does not allow you to gain both benefits at location 10.",
+    "power": 1,
+    "guile": 5,
+    "expansion": "gc",
+    "id": 121
+  }
+]

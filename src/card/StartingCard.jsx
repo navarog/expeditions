@@ -36,19 +36,19 @@ const StartingCard = ({ data }) => {
         <div className="left-column">
           <img
             className="core-icon"
-            src={require(`../assets/icons/${data.core}-v2.png`)}
+            src={require(`../assets/icons/${data.core}-v2.webp`)}
             alt={data.core}
           />
           {data.conditions.split(", ").map((condition, index) => (
             <div className="condition" key={index}>
               <img
                 className="star-icon"
-                src={require(`../assets/icons/Star-${index + 1}.png`)}
+                src={require(`../assets/icons/Star-${index + 1}.webp`)}
                 alt={`star-${index + 1}`}
               />
               <img
                 className="condition-icon"
-                src={require(`../assets/icons/${condition}-v2.png`)}
+                src={require(`../assets/icons/${condition}-v2.webp`)}
                 alt={condition}
               />
             </div>
@@ -61,7 +61,7 @@ const StartingCard = ({ data }) => {
         <div className="right-column">
           <img
             className="type-icon"
-            src={require(`../assets/icons/Team-X.png`)}
+            src={require(`../assets/icons/Team-X.webp`)}
             alt={`Team ${data.team}`}
           />
           <div className="team-number">{convertToRoman(data.team)}</div>
@@ -70,14 +70,14 @@ const StartingCard = ({ data }) => {
       <div className="lower-container">
         <img
           className="worker"
-          src={require(`../assets/icons/Worker${data.worker}-v2.png`)}
+          src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
           alt={`${data.worker} worker`}
         />
         <div className="ability">
           <div>{renderImagesInText(data.ability)}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.png`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
     </div>
   );
 };
