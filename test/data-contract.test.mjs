@@ -1,4 +1,6 @@
-// Data-contract tests for src/assets/cards.json. Run with "npm run test:data".
+// Data-contract tests for src/assets/cards.json and src/assets/mechs.json.
+// Run with "npm run test:data". Card counts against the publisher's component
+// lists are checked in test/card-counts.test.mjs.
 //
 // The schema below is taken from the code that reads the cards: src/App.js,
 // src/card/*.jsx and src/search/Search.jsx. A card that breaks it either
@@ -17,15 +19,18 @@ const ICONS = join(ASSETS, "icons");
 const SNAPSHOT = join(ROOT, "test/fixtures/card-ids.json");
 
 const cards = JSON.parse(readFileSync(join(ASSETS, "cards.json"), "utf8"));
+// Mechs are mech mats, not cards, but App.js lists them with the cards.
+const mechs = JSON.parse(readFileSync(join(ASSETS, "mechs.json"), "utf8"));
+const entries = [...cards, ...mechs];
 const iconNames = new Set(
-  readdirSync(ICONS).filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4))
+  readdirSync(ICONS).filter((f) => f.endsWith(".webp")).map((f) => f.slice(0, -5))
 );
 
 const TYPES = ["character", "companion", "item", "meteorite", "quest"]; // Card.jsx and Search.jsx
 const STARTING = ["character", "companion"]; // StartingCard.jsx
-const EXPANSIONS = ["core", "gc"]; // Search.jsx expansion filter, <expansion>-expansion.png
-const CORES = ["Power", "Guile"]; // <core>-v2.png
-const WORKERS = ["Yellow", "Blue", "Green", "Red", "Purple"]; // Worker<colour>-v2.png
+const EXPANSIONS = ["core", "gc"]; // Search.jsx expansion filter, <expansion>-expansion.webp
+const CORES = ["Power", "Guile"]; // <core>-v2.webp
+const WORKERS = ["Yellow", "Blue", "Green", "Red", "Purple"]; // Worker<colour>-v2.webp
 
 // Known data defects: [card id, check name, why]. Each entry silences one
 // failure. Fix the card, then delete its entry. None are known today.
@@ -36,9 +41,9 @@ const isKnown = (card, check) =>
   KNOWN_DEFECTS.some(([id, name]) => id === card.id && name === check);
 
 /** Runs `fn(card)` on every card; collects all failures into one message. */
-function eachCard(check, fn, filter = () => true) {
+function eachCard(check, fn, filter = () => true, list = cards) {
   const failures = [];
-  for (const card of cards.filter(filter)) {
+  for (const card of list.filter(filter)) {
     const problems = [fn(card)].flat().filter(Boolean);
     if (isKnown(card, check)) {
       // A fixed card must not keep its exception, or the next defect would hide behind it.
@@ -64,6 +69,12 @@ const locationLetter = (n) => (n > 6 ? (n > 13 ? "N" : "C") : "S");
 
 /** Every icon file a card needs, as the card components build the names. */
 function cardIcons(c) {
+  if (c.type === "mech") {
+    // MechCard.jsx: Power-v2 and Guile-v2, the text, and the expansion icon.
+    const icons = ["Power-v2", "Guile-v2", ...textIcons(c.ability)];
+    if (c.expansion !== "core") icons.push(`${c.expansion}-expansion`);
+    return icons;
+  }
   const icons = [`${c.core}-v2`, `Worker${c.worker}-v2`, ...textIcons(c.ability)];
   if (c.expansion !== "core") icons.push(`${c.expansion}-expansion`);
   if (STARTING.includes(c.type)) {
@@ -100,8 +111,26 @@ test("ids are 0, 1, 2, ... with no gaps", () => {
   // App.js keeps the cards in an array sorted by id and looks them up with
   // allCards[id], so an id must equal the card's position. A gap or a
   // duplicate shows the wrong card or crashes the page.
-  const ids = cards.map((c) => c.id).sort((a, b) => a - b);
-  assert.deepEqual(ids, cards.map((_, i) => i));
+  // Since mechs.json was added, App.js sorts cards and mechs into one array.
+  const ids = entries.map((c) => c.id).sort((a, b) => a - b);
+  assert.deepEqual(ids, entries.map((_, i) => i));
+});
+
+test("mechs have the fields MechCard.jsx reads", () => {
+  eachCard(
+    "mech fields",
+    (c) => [
+      c.type !== "mech" && `type must be "mech", got ${JSON.stringify(c.type)}`,
+      !nonEmpty(c.name) && "name must be a non-empty string",
+      !nonEmpty(c.ability) && "ability must be a non-empty string",
+      !EXPANSIONS.includes(c.expansion) &&
+        `expansion must be one of ${EXPANSIONS}, got ${JSON.stringify(c.expansion)}`,
+      !(isInt(c.power) && c.power >= 0) && `power must be a whole number >= 0, got ${c.power}`,
+      !(isInt(c.guile) && c.guile >= 0) && `guile must be a whole number >= 0, got ${c.guile}`,
+    ],
+    () => true,
+    mechs
+  );
 });
 
 test("starting cards have the fields StartingCard.jsx reads", () => {
@@ -110,7 +139,7 @@ test("starting cards have the fields StartingCard.jsx reads", () => {
     (c) => [
       !(isInt(c.team) && c.team > 0) && `team must be a positive whole number, got ${c.team}`,
       !nonEmpty(c.conditions) && "conditions must be a non-empty string",
-      // Only Star-1.png and Star-2.png exist.
+      // Only Star-1.webp and Star-2.webp exist.
       nonEmpty(c.conditions) && list(c.conditions).length > 2 && "at most 2 conditions",
     ],
     (c) => STARTING.includes(c.type)
@@ -145,7 +174,7 @@ test("meteorite cards have the fields MeteoriteCard.jsx reads", () => {
     "meteorite fields",
     (c) => [
       !nonEmpty(c.conditions) && "conditions must be a non-empty string",
-      // Only Meld-1.png and Meld-2.png exist.
+      // Only Meld-1.webp and Meld-2.webp exist.
       nonEmpty(c.conditions) && list(c.conditions).length > 2 && "at most 2 conditions",
       !nonEmpty(c.meld) && "meld must be a non-empty string",
       !/^\d{3}$/.test(c.number) && `number must look like "001", got ${JSON.stringify(c.number)}`,
@@ -181,7 +210,7 @@ test("card numbers are unique", () => {
 
 test("ids are stable: no existing id changes meaning or disappears", () => {
   const current = Object.fromEntries(
-    [...cards].sort((a, b) => a.id - b.id).map((c) => [String(c.id), label(c)])
+    [...entries].sort((a, b) => a.id - b.id).map((c) => [String(c.id), label(c)])
   );
   if (process.env.UPDATE_CARD_IDS) {
     writeFileSync(SNAPSHOT, JSON.stringify(current, null, 2) + "\n");
@@ -209,23 +238,33 @@ test("every [Icon] token in card text has an icon file", () => {
   eachCard("text icons", (c) =>
     [...textIcons(c.ability), ...(c.type === "item" ? textIcons(c.benefit) : [])]
       .filter((name) => !iconNames.has(name))
-      .map((name) => `[${name}] has no src/assets/icons/${name}.png`)
+      .map((name) => `[${name}] has no src/assets/icons/${name}.webp`),
+    () => true,
+    entries
   );
 });
 
 test("every icon a card draws has a file", () => {
-  eachCard("card icons", (c) =>
-    cardIcons(c)
-      .filter((name) => !iconNames.has(name))
-      .map((name) => `needs src/assets/icons/${name}.png`)
+  eachCard(
+    "card icons",
+    (c) =>
+      cardIcons(c)
+        .filter((name) => !iconNames.has(name))
+        .map((name) => `needs src/assets/icons/${name}.webp`),
+    () => true,
+    entries
   );
 });
 
 test("card text has balanced [icon] markers", () => {
-  eachCard("markers", (c) =>
-    [c.ability, c.benefit, c.meld]
-      .filter(Boolean)
-      .some((t) => (t.match(/\[/g) || []).length !== (t.match(/\]/g) || []).length) && "unbalanced [ ]"
+  eachCard(
+    "markers",
+    (c) =>
+      [c.ability, c.benefit, c.meld]
+        .filter(Boolean)
+        .some((t) => (t.match(/\[/g) || []).length !== (t.match(/\]/g) || []).length) && "unbalanced [ ]",
+    () => true,
+    entries
   );
 });
 
@@ -237,7 +276,7 @@ test("every image and font in src/assets is used", () => {
     .map((f) => readFileSync(f, "utf8").replace(/\\/g, ""))
     .join("\n");
   const needed = new Set([
-    ...cards.flatMap(cardIcons),
+    ...entries.flatMap(cardIcons),
     ...EXPANSIONS.map((e) => `${e}-expansion`),
   ]);
   const orphans = listFiles(ASSETS)
@@ -245,35 +284,10 @@ test("every image and font in src/assets is used", () => {
     .filter((f) => {
       const name = f.split(/[\\/]/).pop();
       if (source.includes(name)) return false;
-      return !(f.startsWith(ICONS) && needed.has(name.replace(/\.png$/, "")));
+      return !(f.startsWith(ICONS) && needed.has(name.replace(/\.webp$/, "")));
     })
     .map((f) => relative(ROOT, f));
   assert.deepEqual(orphans, [], `files nothing refers to:\n  ${orphans.join("\n  ")}`);
-});
-
-test("card counts match the publisher's component lists", () => {
-  // Source (Stonemaier Games, read 2026-12-03):
-  //   https://stonemaiergames.com/games/expeditions/gears-of-corruption/
-  //     "4 new character/companion pairs" (also "8 starting cards"), and in the
-  //     designer's notes "a cycle of 5 powerful items (1 per color)".
-  // Not checked: the core game page lists "123 uniquely illustrated/designed
-  // cards" with no split by type, and that total includes cards this site does
-  // not show (mech cards, for example). The expansion's "6 discovery cards"
-  // are not split by type either.
-  const count = (expansion, type) =>
-    cards.filter((c) => c.expansion === expansion && c.type === type).length;
-  assert.deepEqual(
-    {
-      "Gears of Corruption characters": count("gc", "character"),
-      "Gears of Corruption companions": count("gc", "companion"),
-      "Gears of Corruption items": count("gc", "item"),
-    },
-    {
-      "Gears of Corruption characters": 4,
-      "Gears of Corruption companions": 4,
-      "Gears of Corruption items": 5,
-    }
-  );
 });
 
 function listFiles(dir) {

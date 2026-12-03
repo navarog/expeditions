@@ -27,6 +27,7 @@ const onlyType = (alt) => async (page) => {
     if (other === alt) continue;
     await page.locator(".search-count").filter({ has: page.getByAltText(other, { exact: true }) }).click();
   }
+  await page.locator(".search-count").filter({ hasText: /mechs?$/ }).click();
 };
 const VIEWS = [
   { name: "home-desktop", viewport: DESKTOP },
@@ -37,6 +38,15 @@ const VIEWS = [
   { name: "items-desktop", viewport: DESKTOP, steps: onlyType("Item Icon") },
   { name: "meteorites-phone", viewport: PHONE, steps: onlyType("Meteorite Icon") },
   { name: "quests-desktop", viewport: DESKTOP, steps: onlyType("Quest Icon") },
+  {
+    name: "mechs-desktop",
+    viewport: DESKTOP,
+    steps: async (page) => {
+      for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon", "Quest Icon"]) {
+        await page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) }).click();
+      }
+    },
+  },
   {
     name: "gears-of-corruption-desktop",
     viewport: DESKTOP,

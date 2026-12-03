@@ -50,7 +50,7 @@ npm run test:data
 ```
 
 This runs every `test/**/*.test.mjs` file. `test/data-contract.test.mjs`
-checks `src/assets/cards.json` against what the app reads: required fields and allowed values for each card type, ids that match each card's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), no unused image files, and card counts against the publisher's component lists.
+checks `src/assets/cards.json` and `src/assets/mechs.json` against what the app reads: required fields and allowed values for each card type and for mechs, ids that match each entry's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), and no unused image files. (`test/card-counts.test.mjs` checks the counts against the rulebooks.)
 `test/fixtures/card-ids.json` records which card each id means. If a change
 to an existing id is intended (a corrected name, say), update it with
 `UPDATE_CARD_IDS=1 npm run test:data` and commit the file. Adding cards needs

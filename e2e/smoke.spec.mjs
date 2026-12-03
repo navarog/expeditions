@@ -7,6 +7,8 @@ const searchBox = (page) =>
   page.getByRole("textbox", { name: "Search the card names, abilities, or numbers" });
 const typeCounter = (page, alt) =>
   page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) });
+// The mech counter has a "mech"/"mechs" label instead of an icon.
+const mechCounter = (page) => page.locator(".search-count").filter({ hasText: /mechs?$/ });
 const openFilters = (page) => page.locator("#panel1-header").getByTestId("ExpandMoreIcon").click();
 
 test.beforeEach(async ({ page }) => {
@@ -23,6 +25,7 @@ test("the page is not blank and cards render", async ({ page, context }) => {
   await expect(typeCounter(page, "Item Icon")).toHaveText("30");
   await expect(typeCounter(page, "Meteorite Icon")).toHaveText("25");
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(mechCounter(page)).toHaveText("7mechs");
   await imagesSettled(page);
   // The analytics tag is in the page; the request was blocked, not sent.
   expect(context.analyticsBlocked.length).toBeGreaterThan(0);
@@ -44,6 +47,7 @@ test("a nonsense search shows no cards and zero counts", async ({ page }) => {
   for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon", "Quest Icon"]) {
     await expect(typeCounter(page, alt)).toHaveText("0");
   }
+  await expect(mechCounter(page)).toHaveText("0mechs");
   expectHealthyPage(page);
 });
 
@@ -51,6 +55,7 @@ test("the card type filter narrows the list to quests", async ({ page }) => {
   for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon"]) {
     await typeCounter(page, alt).click();
   }
+  await mechCounter(page).click();
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
   await expect(cards(page)).toHaveCount(30);
   const types = await cards(page).locator(".type").allTextContents();
@@ -65,8 +70,10 @@ test("the expansion filter narrows the list to Gears of Corruption", async ({ pa
   await expect(typeCounter(page, "Item Icon")).toHaveText("5");
   await expect(typeCounter(page, "Meteorite Icon")).toHaveText("0");
   await expect(typeCounter(page, "Quest Icon")).toHaveText("0");
-  await expect(cards(page)).toHaveCount(13);
-  await expect(cards(page).locator("img.expansion-icon")).toHaveCount(13);
+  await expect(mechCounter(page)).toHaveText("2mechs");
+  // 13 cards and the 2 new mech mats.
+  await expect(cards(page)).toHaveCount(15);
+  await expect(cards(page).locator("img.expansion-icon")).toHaveCount(15);
   expectHealthyPage(page);
 });
 
