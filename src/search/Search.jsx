@@ -8,7 +8,8 @@ import {
   Tooltip,
   createTheme,
 } from "@mui/material";
-import FlexSearch from "flexsearch";
+import { createIndex, searchIds } from "./textSearch.mjs";
+import { nameSuggester, suggestIds } from "../suggest/suggest.mjs";
 import { useEffect, useState, useMemo } from "react";
 import "./Search.css";
 import TeamIcon from "../assets/icons/Team.webp";
@@ -16,13 +17,7 @@ import ItemIcon from "../assets/icons/Item.webp";
 import MeteoriteIcon from "../assets/icons/Meteorite.webp";
 import QuestIcon from "../assets/icons/Quest.webp";
 
-const cardIndex = FlexSearch.Document({
-  tokenize: "full",
-  document: {
-    id: "id",
-    index: ["name", "ability", "meld", "benefit", "number"],
-  },
-});
+const cardIndex = createIndex();
 
 import("../assets/cards.json").then((cards) => {
   cards.default
@@ -40,27 +35,37 @@ const fields = [
   // "conditions",
 ];
 
+// Built on the first search that finds nothing, from the cards App holds;
+// see src/suggest/suggest.mjs.
+let names;
+
 export function handleSearch(state, query) {
   const searchedIds = query.text
-    ? [
-        ...new Set(
-          cardIndex
-            .search(query.text)
-            .reduce((acc, item) => [...acc, ...item.result], [])
-        ),
-      ]
+    ? searchIds(cardIndex, query.text)
     : state.allCards.map((card) => card.id);
-  const filteredIds = searchedIds.filter((id) => {
+  const passesFilters = (id) => {
     const card = state.allCards[id];
     return query.type[card.type] && query.expansion[card.expansion];
-  }).sort((a, b) => {
+  };
+
+  // A text that matched nothing at all, before any filter, is most often a
+  // misspelt name: show the closest names that pass the same filters, in
+  // order of closeness. A text that matched anything keeps its own result,
+  // even when the filters leave nothing of it.
+  if (query.text && !searchedIds.length) {
+    names = names || nameSuggester(state.allCards);
+    const { ids, guess } = suggestIds(names, query.text, passesFilters);
+    return { ...state, filteredCardIds: ids, guessFor: guess ? query.text : null };
+  }
+
+  const filteredIds = searchedIds.filter(passesFilters).sort((a, b) => {
     const typeOrder = {"character": 0, "companion": 0, "item": 1, "meteorite": 2, "quest": 3, "mech": 4};
     a = state.allCards[a];
     b = state.allCards[b];
     return (typeOrder[a.type] - typeOrder[b.type]) || (a.number - b.number) || (a.team - b.team) || a.id - b.id;
   });
 
-  return { ...state, filteredCardIds: filteredIds };
+  return { ...state, filteredCardIds: filteredIds, guessFor: null };
 }
 
 function Search({ cardState, triggerSearch }) {
