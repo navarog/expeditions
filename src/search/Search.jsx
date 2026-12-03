@@ -11,10 +11,10 @@ import {
 import FlexSearch from "flexsearch";
 import { useEffect, useState, useMemo } from "react";
 import "./Search.css";
-import TeamIcon from "../assets/icons/Team.png";
-import ItemIcon from "../assets/icons/Item.png";
-import MeteoriteIcon from "../assets/icons/Meteorite.png";
-import QuestIcon from "../assets/icons/Quest.png";
+import TeamIcon from "../assets/icons/Team.webp";
+import ItemIcon from "../assets/icons/Item.webp";
+import MeteoriteIcon from "../assets/icons/Meteorite.webp";
+import QuestIcon from "../assets/icons/Quest.webp";
 
 const cardIndex = FlexSearch.Document({
   tokenize: "full",
@@ -220,7 +220,7 @@ function Search({ cardState, triggerSearch }) {
                         expansion: { ...query.expansion, [expansion]: !query.expansion[expansion] },
                       })
                     }
-                    src={require(`../assets/icons/${expansion}-expansion.png`)}
+                    src={require(`../assets/icons/${expansion}-expansion.webp`)}
                     alt={`${expansion} expansion`}
                   />
                   ))}
