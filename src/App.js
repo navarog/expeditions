@@ -2,6 +2,7 @@ import React, { useReducer, useState, useMemo } from "react";
 import InfiniteScroll from "react-infinite-scroll-component";
 import "./App.css";
 import cards from "./assets/cards.json";
+import mechs from "./assets/mechs.json";
 import Card from "./card/Card";
 import Search, { handleSearch } from "./search/Search";
 
@@ -9,8 +10,9 @@ const DISPLAYED_CARDS_INCREMENT = 30;
 
 function App() {
   const [cardState, triggerSearch] = useReducer(handleSearch, {
-    allCards: cards.sort((a, b) => a.id - b.id),
-    filteredCardIds: cards.map((card) => card.id),
+    // Cards are looked up by id, so ids must match positions in this list.
+    allCards: [...cards, ...mechs].sort((a, b) => a.id - b.id),
+    filteredCardIds: [...cards, ...mechs].map((card) => card.id),
   });
 
   const [displayedCardsCount, setDisplayedCardsCount] = useState(

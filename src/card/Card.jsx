@@ -4,6 +4,7 @@ import StartingCard from "./StartingCard";
 import ItemCard from "./ItemCard";
 import MeteoriteCard from "./MeteoriteCard";
 import QuestCard from "./QuestCard";
+import MechCard from "./MechCard";
 
 function renderImagesInText(text, splitSentences = false) {
   if (!text) {
@@ -58,6 +59,10 @@ const Card = ({ data }) => {
 
   if (data.type === "quest") {
     return <QuestCard data={data} />;
+  }
+
+  if (data.type === "mech") {
+    return <MechCard data={data} />;
   }
 };
 
