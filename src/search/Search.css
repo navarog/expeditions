@@ -84,3 +84,23 @@
   padding: 0 5px;
   cursor: pointer;
 }
+/* Mechs have no icon of their own in the game's icon set, so a word stands in. */
+.search-count-label {
+  font-size: 0.8em;
+  text-transform: uppercase;
+}
+
+/* Five filters share one row on a phone; tighter gaps keep room for the search box. */
+@media (max-width: 699px) {
+  .search-summary {
+    gap: 8px;
+  }
+
+  .search-count-container {
+    gap: 6px;
+  }
+
+  .search-count img {
+    width: 1.3em;
+  }
+}

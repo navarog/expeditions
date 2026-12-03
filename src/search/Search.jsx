@@ -29,6 +29,10 @@ import("../assets/cards.json").then((cards) => {
     .forEach((card) => cardIndex.add(card));
 });
 
+import("../assets/mechs.json").then((mechs) => {
+  mechs.default.forEach((mech) => cardIndex.add(mech));
+});
+
 const fields = [
   "type",
   "core",
@@ -50,7 +54,7 @@ export function handleSearch(state, query) {
     const card = state.allCards[id];
     return query.type[card.type] && query.expansion[card.expansion];
   }).sort((a, b) => {
-    const typeOrder = {"character": 0, "companion": 0, "item": 1, "meteorite": 2, "quest": 3};
+    const typeOrder = {"character": 0, "companion": 0, "item": 1, "meteorite": 2, "quest": 3, "mech": 4};
     a = state.allCards[a];
     b = state.allCards[b];
     return (typeOrder[a.type] - typeOrder[b.type]) || (a.number - b.number) || (a.team - b.team) || a.id - b.id;
@@ -68,6 +72,7 @@ function Search({ cardState, triggerSearch }) {
       item: true,
       meteorite: true,
       quest: true,
+      mech: true,
     },
     core: {
       Power: true,
@@ -199,6 +204,23 @@ function Search({ cardState, triggerSearch }) {
                   >
                     {stats.type.quest || 0}
                     <img src={QuestIcon} alt="Quest Icon" />
+                  </div>
+                </Tooltip>
+                <Tooltip title="Filter out all mechs (mech mats, not cards)">
+                  <div
+                    className={`search-count ${
+                      query.type.mech ? "" : "disabled"
+                    }`}
+                    onClick={(e) => {
+                      setQuery({
+                        ...query,
+                        type: { ...query.type, mech: !query.type.mech },
+                      });
+                      e.stopPropagation();
+                    }}
+                  >
+                    {stats.type.mech || 0}
+                    <span className="search-count-label">{stats.type.mech === 1 ? "mech" : "mechs"}</span>
                   </div>
                 </Tooltip>
               </div>
