@@ -7,6 +7,7 @@ import Card from "./card/Card";
 import Search, { handleSearch } from "./search/Search";
 import Footer, { SiteNote } from "./footer/Footer";
 import ConsentBanner from "./consent/ConsentBanner";
+import SuggestionNote from "./suggest/SuggestionNote";
 
 const DISPLAYED_CARDS_INCREMENT = 30;
 
@@ -39,6 +40,11 @@ function App() {
       <div className="page-bar page-edge">
         <SiteNote site="expeditions" />
       </div>
+      {cardState.guessFor && cardState.filteredCardIds.length > 0 && (
+        <div className="page-edge">
+          <SuggestionNote text={cardState.guessFor} />
+        </div>
+      )}
       <InfiniteScroll
         dataLength={displayedCardIds.length}
         next={displayMoreCards}
