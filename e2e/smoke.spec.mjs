@@ -27,8 +27,8 @@ test("the page is not blank and cards render", async ({ page, context }) => {
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
   await expect(mechCounter(page)).toHaveText("7mechs");
   await imagesSettled(page);
-  // The analytics tag is in the page; the request was blocked, not sent.
-  expect(context.analyticsBlocked.length).toBeGreaterThan(0);
+  // Nothing asks Google for anything until the visitor accepts (e2e/consent.spec.mjs).
+  expect(context.analyticsBlocked).toEqual([]);
   expectHealthyPage(page);
 });
 
