@@ -78,10 +78,11 @@ banner covers neither the search box nor the first row of cards.
 `test/consent-words.test.mjs` holds the sentence in that banner to what
 Google's tag sends by itself. With "Enhanced measurement" on in the Analytics
 property, as it was on 4 Dec 2026, the tag reports more than visits and page
-views: changes of the address, a search it finds in the address, scrolling
-and clicks on links to other hosts. The test fails if the sentence promises
-that nothing else is collected, or that nothing is sent after "Decline": a
-later "Decline" from the footer does not stop a hit the tag already holds.
+views: on this site scrolling and clicks on links to other hosts. (It is
+shown no change of the address and finds no search in it; the next paragraph
+says why.) The test fails if the sentence promises that nothing else is
+collected, or that nothing is sent after "Decline": a later "Decline" from
+the footer does not stop a hit the tag already holds.
 
 `test/address.test.mjs` and `e2e/address.spec.mjs` check the view in the
 address. The search text, the kinds the count chips switch and the expansions
