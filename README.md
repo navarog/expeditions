@@ -202,6 +202,11 @@ site's name for a home screen (`manifest.json` and the tag beside it in
 `index.html`); the `<noscript>` line, which is shown only where no script
 runs; the names of the games; the Roman numeral of a team; and numbers.
 
+Words that are drawn in a picture stay as drawn in every language: BASE and
+GC on the two expansion icons (`src/assets/icons/core-expansion.webp` and
+`gc-expansion.webp`), under the search field and on every card of the
+expansion. Their `alt` texts are looked up.
+
 **A language is a file**, `public/i18n/<code>.js`, named in the list
 `public/i18n/languages.js`. The browser fetches them with its own
 `import()`, and only when an address asks for a language other than
