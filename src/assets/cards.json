@@ -210,7 +210,7 @@
   {
     "name":"Mitz Valve",
     "type":"item",
-    "ability":"Whenever you have 10x[Guile], you may decrease your Guile to 3 and gain $3.",
+    "ability":"Whenever you have 10x[Guile], you may decrease your guile to 3 and gain $3.",
     "worker":"Blue",
     "core":"Guile",
     "conditions":null,
@@ -368,7 +368,7 @@
     "id":22
   },
   {
-    "name":"AwakenedShard",
+    "name":"Awakened Shard",
     "type":"item",
     "ability":"Whenever you play a meteorite, you may activate its ability without placing a worker.",
     "worker":"Yellow",
@@ -1056,7 +1056,7 @@
     "id":65
   },
   {
-    "name":"Learn about Tarkovsky's Expedition",
+    "name":"Learn about Tarkovsky\u2019s Expedition",
     "type":"quest",
     "ability":"Draw 2 cards and keep 1. If you keep a meteorite, gain [Guile].",
     "worker":"Purple",
@@ -1184,7 +1184,7 @@
     "id":73
   },
   {
-    "name":"Track Tarkovsky's Trail",
+    "name":"Track Tarkovsky\u2019s Trail",
     "type":"quest",
     "ability":"Gain an exposed benefit from an opponent\u2019s location. That opponent gains [Guile].",
     "worker":"Blue",
