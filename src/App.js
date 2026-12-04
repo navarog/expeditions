@@ -20,7 +20,7 @@ setPageAddress(() => addressWithoutView(window.location));
 
 function App() {
   // The search text and the filters, all kept in the address bar.
-  const [query, setQuery] = useViewInAddress();
+  const [query, setQuery, viewInAddress] = useViewInAddress();
 
   // Starts with the list of the view the address opens with, so a link to a
   // filtered view never shows the full list first.
@@ -37,9 +37,10 @@ function App() {
   );
 
   // The sister sites share this site's origin, so a link to one would hand
-  // it the view in the referrer; with a view in the address it is told the
-  // origin only.
-  const linkReferrer = toSearchParams(query) ? "origin" : undefined;
+  // it the view in the referrer. While the address holds a view, or is
+  // about to, it is told the origin only.
+  const linkReferrer =
+    viewInAddress || toSearchParams(query) ? "origin" : undefined;
 
   const displayedCardIds = useMemo(
     () => cardState.filteredCardIds.slice(0, displayedCardsCount),

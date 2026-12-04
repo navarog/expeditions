@@ -30,6 +30,10 @@ const addressWith = (search) => {
 // time. The first run only tidies the address that was opened: what it holds
 // of the view is written the way this site writes it, and parameters that
 // are not the view's stay as they came.
+//
+// Returns the view, its setter, and whether the address holds a parameter
+// of the view (it can lag behind the view while the browser refuses to
+// change it).
 export default function useViewInAddress() {
   const [query, setQuery] = useState(readView);
   // The view the address holds now; null when the address was not written
@@ -38,6 +42,7 @@ export default function useViewInAddress() {
   const inAddress = useRef(null);
   const typing = useRef(false);
   const [attempt, setAttempt] = useState(0);
+  const [viewInAddress, setViewInAddress] = useState(holdsView);
 
   useEffect(() => {
     const search = withView(window.location.search, query);
@@ -59,6 +64,7 @@ export default function useViewInAddress() {
       else typing.current = textOnly;
     }
     if (!retry) inAddress.current = query;
+    setViewInAddress(holdsView());
     return () => clearTimeout(retry);
   }, [query, attempt]);
 
@@ -103,5 +109,5 @@ export default function useViewInAddress() {
     };
   }, []);
 
-  return [query, setQuery];
+  return [query, setQuery, viewInAddress];
 }

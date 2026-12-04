@@ -521,6 +521,26 @@ test.describe("Google Analytics and the view", () => {
     expect((await followed).headers().referer).toBe(`${origin}/`);
   });
 
+  test("the links name only the site for as long as the address holds a view, also one the visitor has left", async ({ page }) => {
+    await refusing(page, "drops");
+    await page.goto("./?kind=team,item,meteorite,quest");
+    await expect(cards(page).first()).toBeVisible();
+    await expect(sisterLinks(page).first()).toHaveAttribute("referrerpolicy", "origin");
+    // The visitor switches the mechs back on, and the browser will not
+    // change the address: the list is the full one, the address still
+    // names the view.
+    await page.evaluate(() => (window.refuseHistory = true));
+    await mechCounter(page).click();
+    await expect(mechCounter(page)).not.toHaveClass(/disabled/);
+    expect(params(page)).toEqual({ kind: "team,item,meteorite,quest" });
+    await expect(sisterLinks(page).first()).toHaveAttribute("referrerpolicy", "origin");
+    // The address follows, and the links are as on the plain address.
+    await page.evaluate(() => (window.refuseHistory = false));
+    await expectParams(page, {});
+    await expect(sisterLinks(page).first()).not.toHaveAttribute("referrerpolicy");
+    expectHealthyPage(page);
+  });
+
   test("on the plain address a link to a sister site names the page, as before", async ({ page }) => {
     await page.goto("./");
     await expect(cards(page).first()).toBeVisible();
