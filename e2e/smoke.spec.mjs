@@ -51,10 +51,8 @@ test("a nonsense search shows no cards and zero counts", async ({ page }) => {
 });
 
 test("the card type filter narrows the list to quests", async ({ page }) => {
-  for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon"]) {
-    await typeCounter(page, alt).click();
-  }
-  await mechCounter(page).click();
+  // A click on a counter shows its kind alone (e2e/count-chips.spec.mjs).
+  await typeCounter(page, "Quest Icon").click();
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
   await expect(cards(page)).toHaveCount(30);
   // The quest count and the number of cards read the same before the clicks

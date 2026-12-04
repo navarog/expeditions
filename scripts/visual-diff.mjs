@@ -18,35 +18,23 @@ const PHONE = { width: 390, height: 844 };
 const MAX_HEIGHT = 3000; // long pages are cut here, so the report stays light
 
 // The fixed list of views, in a fixed order. Each one starts from a fresh
-// page at the site's base path; `steps` brings it into the state to capture.
+// page at the site's base path (plus `query`, if given); `steps` brings it into
+// the state to capture.
 const searchBox = (page) =>
   page.getByRole("textbox", { name: "Search the card names, abilities, or numbers" });
 const openFilters = (page) => page.locator("#panel1-header").getByTestId("ExpandMoreIcon").click();
-const onlyType = (alt) => async (page) => {
-  for (const other of ["Team Icon", "Item Icon", "Meteorite Icon", "Quest Icon"]) {
-    if (other === alt) continue;
-    await page.locator(".search-count").filter({ has: page.getByAltText(other, { exact: true }) }).click();
-  }
-  await page.locator(".search-count").filter({ hasText: /mechs?$/ }).click();
-};
 const VIEWS = [
   { name: "home-desktop", viewport: DESKTOP },
   { name: "home-phone", viewport: PHONE },
   { name: "search-vanquish-desktop", viewport: DESKTOP, steps: (page) => searchBox(page).fill("vanquish") },
   { name: "filters-open-desktop", viewport: DESKTOP, steps: openFilters },
   { name: "filters-open-phone", viewport: PHONE, steps: openFilters },
-  { name: "items-desktop", viewport: DESKTOP, steps: onlyType("Item Icon") },
-  { name: "meteorites-phone", viewport: PHONE, steps: onlyType("Meteorite Icon") },
-  { name: "quests-desktop", viewport: DESKTOP, steps: onlyType("Quest Icon") },
-  {
-    name: "mechs-desktop",
-    viewport: DESKTOP,
-    steps: async (page) => {
-      for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon", "Quest Icon"]) {
-        await page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) }).click();
-      }
-    },
-  },
+  // One kind alone, by its link: the same list in a build from before the
+  // count chips changed, where a click on a chip hid its kind.
+  { name: "items-desktop", viewport: DESKTOP, query: "?kind=item" },
+  { name: "meteorites-phone", viewport: PHONE, query: "?kind=meteorite" },
+  { name: "quests-desktop", viewport: DESKTOP, query: "?kind=quest" },
+  { name: "mechs-desktop", viewport: DESKTOP, query: "?kind=mech" },
   {
     name: "gears-of-corruption-desktop",
     viewport: DESKTOP,
@@ -122,7 +110,7 @@ async function capture(url, view) {
   page.setDefaultTimeout(5_000);
   let note = "";
   try {
-    await page.goto(url, { waitUntil: "networkidle" });
+    await page.goto(url + (view.query ?? ""), { waitUntil: "networkidle" });
     await page.addStyleTag({ content: FREEZE_CSS });
     // If a step fails (say the page is blank), capture the page as it is.
     if (view.steps) await view.steps(page).catch((err) => (note = firstLine(err)));

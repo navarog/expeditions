@@ -4,13 +4,14 @@ import "./App.css";
 import cards from "./assets/cards.json";
 import mechs from "./assets/mechs.json";
 import Card from "./card/Card";
-import Search, { handleSearch } from "./search/Search";
+import Search, { KINDS, handleSearch } from "./search/Search";
 import useViewInAddress from "./search/useViewInAddress";
 import { addressWithoutView, toSearchParams } from "./search/address.mjs";
 import Footer, { SiteNote } from "./footer/Footer";
 import ConsentBanner from "./consent/ConsentBanner";
 import { setPageAddress } from "./consent/consent";
 import SuggestionNote from "./suggest/SuggestionNote";
+import { HiddenMatches } from "./kinds/Kinds";
 
 const DISPLAYED_CARDS_INCREMENT = 30;
 
@@ -70,6 +71,17 @@ function App() {
           <SuggestionNote text={cardState.guessFor} />
         </div>
       )}
+      {/* An empty list whose matches are of kinds the count chips keep out
+          of it says so, and shows them in one click. */}
+      <div className="page-edge">
+        <HiddenMatches
+          kinds={KINDS}
+          selection={query.type}
+          hiddenIds={cardState.filteredCardIds.length ? null : cardState.hiddenIds}
+          guess={cardState.nothingMatches}
+          onChange={(type) => setQuery({ ...query, type })}
+        />
+      </div>
       <InfiniteScroll
         dataLength={displayedCardIds.length}
         next={displayMoreCards}
