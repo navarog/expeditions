@@ -290,13 +290,13 @@ test.describe("Google Analytics and the view", () => {
   });
 
   // In place of Google's tag, which a test must not load: a script that
-  // reports whatever a tag on the page can learn of the address. Like
-  // Google's, it takes the address given with "config" for its hits and
-  // reads the address bar when it was given none; it wraps
-  // history.pushState and history.replaceState and listens for popstate and
-  // hashchange, and reports each as a page view of the address bar; and it
-  // reports every click. Its hits go to Google's address for hits and are
-  // answered here.
+  // reports every address it is given or shown. Like Google's, it takes the
+  // address given with "config" for its hits and reads the address bar when
+  // it was given none. It wraps history.pushState and history.replaceState
+  // and listens for popstate and hashchange, and reports each as a page
+  // view of the address bar; and it reports every click. Its hits go to
+  // Google's address for hits and are answered here. How Google's own tag
+  // watches the address is not known from this test.
   const STAND_IN = `(() => {
     let told = null;
     let count = 0;
