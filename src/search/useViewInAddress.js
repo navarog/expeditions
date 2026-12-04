@@ -41,12 +41,11 @@ export default function useViewInAddress() {
       try {
         (replace ? replaceState : pushState).call(window.history, null, "", url);
       } catch {
-        // Safari allows 100 changes of the address in 30 seconds and throws
-        // on the next one; an error here would take the whole page down.
+        // Safari throws when the address has been changed too often in a
+        // short time. An error here would take the whole page down.
       }
-      // The address did not take it (Safari as above; Chrome drops a change
-      // without a word when there are too many). The list is right either
-      // way; the address is tried again in a moment.
+      // The address did not take the change. The list is right either way;
+      // the address is tried again in a moment.
       if (searchNow() === before) {
         const timer = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
         return () => clearTimeout(timer);
