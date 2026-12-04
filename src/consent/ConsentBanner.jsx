@@ -1,21 +1,25 @@
 // Asks once whether Google Analytics may count the visit. It sits in the
 // page between the search panel and the cards, never over them, and the
 // footer's "Analytics choice" link brings it back. The question follows
-// wingsearch's banner. Same file in all three repos; see consent.js.
+// wingsearch's banner. Wyrmsearch and finsearch have the same file with one
+// more clause in the sentence, "(which can include your search)": there the
+// tag reads the address with the search in it. See consent.js.
 //
-// The sentence names what Google's tag sends once it is on the page, which is
-// more than this site's code hands to it. With "Enhanced measurement" on in
-// the Analytics property (it was for all three sites on 4 Dec 2026) the tag
-// also reports changes of the address, a search it finds in the address,
-// scrolling and clicks on links to other hosts. Do not promise "nothing
-// else" here without reading what the tag sends; test/consent-words.test.mjs
-// holds the sentence to it.
+// The sentence names what Google's tag was measured to send after Accept,
+// which is not what this site's code hands to it. Measured with the tag as
+// Google served it on 4 Dec 2026 at 09:34 UTC, with "Enhanced measurement"
+// switched off in the Analytics property: a page view on each page load and,
+// when the page is left, the time spent on it, each with the address without
+// the search and the filters (see setPageAddress in consent.js). If a module
+// of Enhanced measurement is switched on again the tag sends more, and the
+// sentence has to be measured and written again. Do not promise "nothing
+// else" here; test/consent-words.test.mjs holds the sentence.
 //
 // The Decline half speaks of what is done after the Decline, because the bar
-// is also shown from the footer, after an earlier yes. The tag holds a scroll
-// or a click for up to about five seconds before it sends it, and a Decline
-// does not stop a hit the tag already holds. Nothing done after the Decline
-// is sent.
+// is also shown from the footer, after an earlier yes. The tag holds the page
+// view of a page loaded later in a visit for about five seconds before it
+// sends it, and a Decline does not stop a hit the tag already holds. Nothing
+// done after the Decline is sent.
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import "./Consent.css";
 import { choose, getState, init, startIfGranted, subscribe } from "./consent";
@@ -40,9 +44,8 @@ export default function ConsentBanner({ site, measurementId }) {
         <div className="consent-text">
           <h2 id="consent-heading">May we count your visit?</h2>
           <p>
-            If you accept, Google Analytics counts visits and page views
-            (with each page's address, which can include your search),
-            scrolling, and clicks on links that leave the site. After you
+            If you accept, Google Analytics counts visits and page views,
+            with each page's address and the time you spend on it. After you
             decline, nothing you do is sent to Google Analytics. The site
             works the same either way.
           </p>
