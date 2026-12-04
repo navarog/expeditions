@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fromSearchParams, sameButText, withView, withoutView } from "./address.mjs";
+import { languageOf } from "../i18n/i18n.mjs";
+import { showLanguage } from "../i18n/language";
 
 // The browser's own two methods, taken before any other script can wrap
 // them. Google's tag, once a visitor has accepted it, can count a change of
@@ -67,6 +69,16 @@ export default function useViewInAddress() {
     setViewInAddress(holdsView());
     return () => clearTimeout(retry);
   }, [query, attempt]);
+
+  // The language of the view is asked for (src/i18n/language.js). A language
+  // the site does not have is taken out of the view, and so out of the
+  // address, without a Back step.
+  useEffect(() => {
+    showLanguage(query.language, () => {
+      inAddress.current = null;
+      setQuery((view) => ({ ...view, language: languageOf(null, !!view.text) }));
+    });
+  }, [query.language]);
 
   useEffect(() => {
     // Back or Forward. The event stops here: nothing else on the page needs

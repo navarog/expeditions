@@ -1,6 +1,7 @@
 import { renderImagesInText } from "./Card.jsx";
+import { expansionName, typeName } from "./words";
 
-const ItemCard = ({ data }) => {
+const ItemCard = ({ data, t }) => {
   return (
     <div className="card">
       <div className="upper-container">
@@ -8,19 +9,19 @@ const ItemCard = ({ data }) => {
           <img
             className="core-icon"
             src={require(`../assets/icons/${data.core}-v2.webp`)}
-            alt={data.core}
+            alt={t.symbol(data.core)}
           />
-          <div className="benefit">{renderImagesInText(data.benefit)}</div>
+          <div className="benefit">{renderImagesInText(data.benefit, t)}</div>
         </div>
         <div className="middle-column">
-          <div className="name">{data.name.toUpperCase()}</div>
-          <div className="type">{data.type}</div>
+          <div className="name">{t.upper(data.name)}</div>
+          <div className="type">{typeName(t, data.type)}</div>
         </div>
         <div className="right-column">
           <img
             className="type-icon"
             src={require(`../assets/icons/Item.webp`)}
-            alt="item"
+            alt={t("item")}
           />
         </div>
       </div>
@@ -28,22 +29,22 @@ const ItemCard = ({ data }) => {
         <img
           className="worker"
           src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
-          alt="meeple"
+          alt={t("meeple")}
         />
         <div className="card-id">{data.number}</div>
         <div className="ability">
-          <div>{renderImagesInText(data.ability)}</div>
+          <div>{renderImagesInText(data.ability, t)}</div>
         </div>
         <div className="coin-wrapper">
           <img
             className="coin-icon"
             src={require(`../assets/icons/Coin.webp`)}
-            alt="coin"
+            alt={t("coin")}
           />
           <div className="coin-value">{data.coins}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>
   );
 };

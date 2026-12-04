@@ -8,6 +8,12 @@
 // listed by its switched-on values (an empty value means none), so
 // `?find=vanquish&kind=quest&expansion=base` is a full, shareable view and
 // the plain address stays plain. Anything unknown is ignored.
+//
+// The language is a parameter of the view too (`lang`), read and written by
+// the rules in src/i18n/i18n.mjs: it is named only where the address would
+// be read as another language without it.
+
+import { ENGLISH, LANG_PARAM, languageOf, languageToWrite } from "../i18n/i18n.mjs";
 
 // The search text. Not `q`, the name the sister sites use: Google's tag
 // looks in the address bar by itself for `q`, `s`, `search`, `query` and
@@ -47,6 +53,8 @@ export const defaultQuery = () => ({
       Object.fromEntries(Object.keys(group.values).map((value) => [value, true])),
     ])
   ),
+  // The language the page is shown in; see src/i18n/i18n.mjs.
+  language: ENGLISH,
 });
 
 const isDefault = (group, selection) =>
@@ -66,6 +74,8 @@ export const toSearchParams = (query) => {
         .join(",")
     );
   }
+  const language = languageToWrite(query.language || ENGLISH, !!query.text);
+  if (language) params.set(LANG_PARAM, language);
   // URLSearchParams writes "," as "%2C". A comma may stand as it is in a query
   // string and reads back the same, so keep `kind=item,quest` readable.
   return params.toString().replace(/%2C/g, ",");
@@ -87,6 +97,9 @@ export const fromSearchParams = (search) => {
       Object.entries(group.values).map(([value, name]) => [value, listed.includes(name)])
     );
   }
+  // An address with a search text and no language is English: such links
+  // were shared from an English site and look for English words.
+  query.language = languageOf(params.get(LANG_PARAM), !!query.text);
   return query;
 };
 
@@ -98,7 +111,7 @@ export const sameButText = (a, b) =>
 // The parameters the view owns. Any other parameter of the address (a
 // campaign tag, say) is not the site's to change: it stays as it came, in
 // front of the view.
-export const VIEW_PARAMS = [TEXT_PARAM, ...GROUPS.map((group) => group.param)];
+export const VIEW_PARAMS = [TEXT_PARAM, ...GROUPS.map((group) => group.param), LANG_PARAM];
 
 // Read the way fromSearchParams reads it, so `f%69nd=…` counts as `find`
 // here too.
