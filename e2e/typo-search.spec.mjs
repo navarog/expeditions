@@ -1,8 +1,7 @@
 // Name suggestions (src/suggest/suggest.mjs) in the real build: a misspelt
 // name shows the closest cards under a note saying it is a guess; a search
 // that finds something, or nothing close to any name, is as it was. Runs at
-// 1280x800 and 390x844. This site does not keep the search in the address, so
-// there is no shared link to check.
+// 1280x800 and 390x844.
 import { test, expect, expectHealthyPage } from "./fixtures.mjs";
 
 const cards = (page) => page.locator(".cards-container .card");
@@ -25,6 +24,15 @@ test("a misspelt mech shows the closest name under a note", async ({ page }) => 
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("TATANKA");
   await expect(mechCounter(page)).toHaveText("1mech");
+  expectHealthyPage(page);
+});
+
+test("a link with a misspelt name shows the same guess", async ({ page }) => {
+  await page.goto("./?find=tatnka");
+  await expect(searchBox(page)).toHaveValue("tatnka");
+  await expect(note(page)).toHaveText("Nothing matches “tatnka”. Showing the closest names instead.");
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page).first()).toContainText("TATANKA");
   expectHealthyPage(page);
 });
 

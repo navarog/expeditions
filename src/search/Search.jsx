@@ -9,8 +9,9 @@ import {
   createTheme,
 } from "@mui/material";
 import { createIndex, searchIds } from "./textSearch.mjs";
+import { kindOf } from "./address.mjs";
 import { nameSuggester, suggestIds } from "../suggest/suggest.mjs";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import "./Search.css";
 import TeamIcon from "../assets/icons/Team.webp";
 import ItemIcon from "../assets/icons/Item.webp";
@@ -51,7 +52,7 @@ export function handleSearch(state, query) {
     : state.allCards.map((card) => card.id);
   const passesFilters = (id) => {
     const card = state.allCards[id];
-    return query.type[card.type] && query.expansion[card.expansion];
+    return query.type[kindOf(card)] && query.expansion[card.expansion];
   };
 
   // A text that matched nothing at all, before any filter, is most often a
@@ -74,35 +75,9 @@ export function handleSearch(state, query) {
   return { ...state, filteredCardIds: filteredIds, guessFor: null };
 }
 
-function Search({ cardState, triggerSearch }) {
-  const defaultQuery = {
-    text: "",
-    type: {
-      character: true,
-      companion: true,
-      item: true,
-      meteorite: true,
-      quest: true,
-      mech: true,
-    },
-    core: {
-      Power: true,
-      Guile: true,
-    },
-    worker: {
-      Yellow: true,
-      Blue: true,
-      Green: true,
-      Red: true,
-      Purple: true,
-    },
-    expansion: {
-      core: true,
-      gc: true,
-    }
-  };
-  const [query, setQuery] = useState(defaultQuery);
-
+// The view itself (`query`) is kept by App, which keeps it in the address
+// bar; see useViewInAddress.js and address.mjs.
+function Search({ cardState, triggerSearch, query, setQuery }) {
   useEffect(() => {
     triggerSearch(query);
   }, [query, triggerSearch]);
@@ -152,12 +127,12 @@ function Search({ cardState, triggerSearch }) {
                 <Tooltip title="Filter out all character and companion cards">
                   <div
                     className={`search-count ${
-                      query.type.character ? "" : "disabled"
+                      query.type.team ? "" : "disabled"
                     }`}
                     onClick={(e) => {
                       setQuery({
                         ...query,
-                        type: { ...query.type, character: !query.type.character, companion: !query.type.companion },
+                        type: { ...query.type, team: !query.type.team },
                       });
                       e.stopPropagation();
                     }}
