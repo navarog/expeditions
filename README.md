@@ -168,8 +168,13 @@ changes:
 - `t("Team {number}", { number })` puts values in by name;
 - `t.plural(count, "{count} ruling", "{count} rulings")` takes the form the
   language has for that count;
-- `t.rich("see the <page>{game} page</page>.", { game, page: (text, key) => … })`
-  keeps a link inside its sentence, wherever the language puts it;
+- `t.rich("see the <page>{game} page</page>.", { game, page: (parts, key) => … })`
+  keeps a link inside its sentence, wherever the language puts it. It gives
+  the text as a list of pieces, each value a piece of its own, which is how
+  the page was put together before. The links above the cards and in the
+  footer go through it: a browser draws the line under a link piece by
+  piece, and only from the same pieces are they drawn to the pixel as they
+  were;
 - `t.symbol("Egg")` names a card symbol for those who cannot see it;
 - `t.upper(name)` writes in capitals by the language's rules, and
   `t.sentenceEnd` is where it ends a sentence.
