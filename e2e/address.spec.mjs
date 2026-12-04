@@ -229,6 +229,29 @@ test("Back through every step ends where the visitor came from", async ({ page }
   await expect(page).toHaveURL("about:blank");
 });
 
+test("after Back, a new search is a step of its own", async ({ page }) => {
+  await page.goto("about:blank");
+  await page.goto("./");
+  await expect(cards(page).first()).toBeVisible();
+  const site = page.url();
+  await searchBox(page).pressSequentially("boat");
+  await expectParams(page, { find: "boat" });
+  await page.goBack();
+  await expect(page).toHaveURL(site);
+  await expect(searchBox(page)).toHaveValue("");
+  // The entry the visitor came back to is not written over by the next
+  // search: Back from that search is the full list again, and only the
+  // Back after it leaves the site.
+  await searchBox(page).pressSequentially("map");
+  await expectParams(page, { find: "map" });
+  await page.goBack();
+  await expect(page).toHaveURL(site);
+  await expect(searchBox(page)).toHaveValue("");
+  await expect(cards(page)).toHaveCount(30);
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+});
+
 test("a link to a filtered view shows that list from the start, never the full one", async ({ page }) => {
   // Every list the page has drawn, by the kinds of its cards.
   await page.addInitScript(() => {
