@@ -15,3 +15,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - the referrer: links to the sister sites, which are on this site's origin, get `referrerPolicy="origin"` while the address holds a view
 - A new parameter of the view must be in `GROUPS` (or `VIEW_PARAMS`), or it is sent to Google, and must not have one of the five names above
 - The same approach as wyrmsearch's `src/search/address.mjs`; `e2e/address.spec.mjs` covers reload, a copied link, Back and Forward, a refused change, and the analytics points with a stand-in for Google's tag. The stand-in plays what the tag served for this site did on 4 Dec 2026; it does not follow a change of Google's tag or of the Analytics settings by itself
+
+## Readable text
+- The search field's label and hint are held to the contrast line of WCAG 2 (4.5:1, or 3:1 for large text) by `e2e/readable-text.spec.mjs`, which reads the computed colours in the browser (`e2e/contrast.mjs`, the same file in wyrmsearch, finsearch and expeditions). The count chips beside the field and the card faces are not checked

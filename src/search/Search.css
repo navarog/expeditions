@@ -24,6 +24,19 @@
   max-width: 270px;
 }
 
+/* While the field is in use the header behind it is grey (#d8d8d4), and the
+   theme's blue (#1976d2) is 3.2:1 on that. This blue is 4.6:1. */
+.search-input .MuiInputLabel-root.Mui-focused {
+  color: #145ea8;
+}
+
+/* The hint in the empty field, in the grey of the label at rest (5.1:1)
+   instead of the theme's 42% (2.5:1). */
+.search-input .MuiInputBase-input::placeholder {
+  color: rgba(0, 0, 0, 0.6);
+  opacity: 1;
+}
+
 .search-count-container {
   display: flex;
   gap: 10px;
