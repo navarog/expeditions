@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { fromSearchParams, sameButText, withView } from "./address.mjs";
+import { fromSearchParams, sameButText, withView, withoutView } from "./address.mjs";
 
 // The browser's own two methods, taken before any other script can wrap
 // them. Google's tag, once a visitor has accepted it, can count a change of
@@ -14,6 +14,13 @@ const RETRY_MS = 1000;
 
 const readView = () => fromSearchParams(window.location.search);
 const searchNow = () => window.location.search.replace(/^\?/, "");
+// Whether the address holds a parameter of the view right now.
+const holdsView = () => withoutView(window.location.search) !== searchNow();
+// This page's address with `search` for its query string.
+const addressWith = (search) => {
+  const { pathname, hash } = window.location;
+  return `${pathname}${search ? `?${search}` : ""}${hash}`;
+};
 
 // The view (search text, kinds, expansions) kept in the address bar, so that
 // a link shows the same list, a reload keeps it and Back undoes the last
@@ -26,7 +33,8 @@ const searchNow = () => window.location.search.replace(/^\?/, "");
 export default function useViewInAddress() {
   const [query, setQuery] = useState(readView);
   // The view the address holds now; null when the address was not written
-  // here (the first run, and after Back or Forward).
+  // here (the first run, after Back or Forward, and after the page came
+  // back from the browser's back/forward cache).
   const inAddress = useRef(null);
   const typing = useRef(false);
   const [attempt, setAttempt] = useState(0);
@@ -34,13 +42,12 @@ export default function useViewInAddress() {
   useEffect(() => {
     const search = withView(window.location.search, query);
     const before = searchNow();
+    let retry;
     if (search !== before) {
-      const { pathname, hash } = window.location;
-      const url = `${pathname}${search ? `?${search}` : ""}${hash}`;
       const textOnly = inAddress.current !== null && sameButText(inAddress.current, query);
       const replace = inAddress.current === null || (textOnly && typing.current);
       try {
-        (replace ? replaceState : pushState).call(window.history, null, "", url);
+        (replace ? replaceState : pushState).call(window.history, null, "", addressWith(search));
       } catch {
         // Safari throws when the address has been changed too often in a
         // short time. An error here would take the whole page down.
@@ -48,13 +55,11 @@ export default function useViewInAddress() {
       // Chrome does not throw: past its own limit it drops the change
       // without a word. Either way the address did not take the change.
       // The list is right; the address is tried again in a moment.
-      if (searchNow() === before) {
-        const timer = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
-        return () => clearTimeout(timer);
-      }
-      typing.current = textOnly;
+      if (searchNow() === before) retry = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
+      else typing.current = textOnly;
     }
-    inAddress.current = query;
+    if (!retry) inAddress.current = query;
+    return () => clearTimeout(retry);
   }, [query, attempt]);
 
   useEffect(() => {
@@ -68,8 +73,34 @@ export default function useViewInAddress() {
       inAddress.current = null;
       setQuery(readView());
     };
+    // The browser shows the page again as it left it (a visitor followed a
+    // link away and pressed Back). Google's tag hears of that too, and can
+    // report a page view of the address bar as it is at that moment,
+    // whatever address it was given. So while the event is passed round,
+    // the address is without the view; the effect above puts the view back
+    // right after. The tag needs the event for other things (it counts the
+    // time on the page again), so it is stopped only if the browser
+    // refuses to change the address.
+    const onPageShow = (event) => {
+      if (!event.persisted || !holdsView()) return;
+      try {
+        replaceState.call(window.history, null, "", addressWith(withoutView(window.location.search)));
+      } catch {
+        // Refused, as above.
+      }
+      if (holdsView()) {
+        event.stopImmediatePropagation();
+        return;
+      }
+      inAddress.current = null;
+      setTimeout(() => setAttempt((n) => n + 1));
+    };
     window.addEventListener("popstate", onPopState, true);
-    return () => window.removeEventListener("popstate", onPopState, true);
+    window.addEventListener("pageshow", onPageShow, true);
+    return () => {
+      window.removeEventListener("popstate", onPopState, true);
+      window.removeEventListener("pageshow", onPageShow, true);
+    };
   }, []);
 
   return [query, setQuery];

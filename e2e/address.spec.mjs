@@ -293,6 +293,10 @@ test.describe("Google Analytics and the view", () => {
   const configured = (page) =>
     page.evaluate(() => window.dataLayer.map((args) => [...args]).filter((args) => args[0] === "config"));
   const accept = (page) => page.getByRole("region", { name: "May we count your visit?" }).getByRole("button", { name: "Accept" });
+  // What the browser reports when it shows a page again from its
+  // back/forward cache. Played: Playwright's Chromium keeps no page there.
+  const comeBack = (page) =>
+    page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
 
   test("after Accept on a filtered view the site asks for the tag and names the plain address", async ({ page, context }) => {
     await page.goto("./");
@@ -322,14 +326,20 @@ test.describe("Google Analytics and the view", () => {
   });
 
   // In place of Google's tag, which a test must not load: a script that
-  // reports every address it is given or shown. Like Google's, it takes the
-  // address given with "config" for its hits and reads the address bar when
-  // it was given none. When it starts it looks in the address bar, whatever
-  // it was given, for the names Google's "Site search" reads, and reports
-  // what it finds as a search. It wraps history.pushState and
-  // history.replaceState and listens for popstate and hashchange, and
-  // reports each as a page view of the address bar; and it reports every
-  // click. Its hits go to Google's address for hits and are answered here.
+  // reports every address it is given or shown, the ways Google's tag for
+  // this site was seen to learn of one (its code as served on 4 Dec 2026).
+  // - It takes the address given with "config" for its hits, and reads the
+  //   address bar when it was given none.
+  // - When it starts it looks in the address bar, whatever it was given, for
+  //   the names Google's "Site search" reads, and reports what it finds as a
+  //   search.
+  // - It wraps history.pushState and history.replaceState and listens for
+  //   popstate and hashchange, and reports each as a page view of the
+  //   address bar.
+  // - It reports a page shown again from the back/forward cache as a page
+  //   view of the address bar.
+  // - It reports every click.
+  // Its hits go to Google's address for hits and are answered here.
   const STAND_IN = `(() => {
     let told = null;
     let count = 0;
@@ -358,46 +368,67 @@ test.describe("Google Analytics and the view", () => {
       };
     }
     for (const name of ["popstate", "hashchange"]) addEventListener(name, () => hit("page_view", location.href));
+    addEventListener("pageshow", (event) => event.persisted && hit("page_view", location.href));
     addEventListener("click", () => hit("click", told || location.href), true);
   })();`;
 
-  test("a tag that reports every address it can see is told nothing of the view", async ({ page }) => {
-    // Every request to an analytics host: answered here, and kept.
-    const sent = [];
-    let loads = 0;
+  // Answers every request to an analytics host here, with the stand-in for
+  // the tag, and keeps them all.
+  async function standIn(page) {
+    const tag = { sent: [], loads: 0 };
     await page.route(ANALYTICS, (route) => {
       const request = route.request();
       const url = new URL(request.url());
       const isTag = url.pathname === "/gtag/js";
-      if (isTag) loads++;
-      sent.push({ url: request.url(), referer: request.headers().referer, load: loads, n: Number(url.searchParams.get("n")), event: url.searchParams.get("en"), address: url.searchParams.get("dl"), term: url.searchParams.get("ep.search_term") });
+      if (isTag) tag.loads++;
+      const term = url.searchParams.get("ep.search_term");
+      tag.sent.push({
+        url: request.url(),
+        referer: request.headers().referer,
+        load: tag.loads,
+        n: Number(url.searchParams.get("n")),
+        hit: url.searchParams.has("en") && [url.searchParams.get("en"), url.searchParams.get("dl"), ...(term === null ? [] : [term])],
+      });
       if (isTag) return route.fulfill({ contentType: "text/javascript", body: STAND_IN });
       return route.fulfill({ status: 204, body: "" });
     });
     // The hits of this page load (the stand-in numbers them), once hit
     // number `last` has arrived and none before it is missing.
-    const hitsUpTo = async (last) => {
-      const hits = () => sent.filter((request) => request.event && request.load === loads).sort((a, b) => a.n - b.n);
-      await expect.poll(() => hits().map((hit) => hit.n), { message: "hits" }).toEqual(Array.from({ length: last }, (_, i) => i + 1));
-      return hits().map((hit) => [hit.event, hit.address, ...(hit.term === null ? [] : [hit.term])]);
+    tag.hitsUpTo = async (last) => {
+      const hits = () => tag.sent.filter((request) => request.hit && request.load === tag.loads).sort((a, b) => a.n - b.n);
+      await expect.poll(() => hits().map((request) => request.n), { message: "hits" }).toEqual(Array.from({ length: last }, (_, i) => i + 1));
+      return hits().map((request) => request.hit);
     };
+    return tag;
+  }
 
+  test("a tag that reports every address it can see is told nothing of the view", async ({ page }) => {
+    const tag = await standIn(page);
     await page.goto("./");
     await expect(cards(page).first()).toBeVisible();
     await typeCounter(page, "Team Icon").click();
-    await expectParams(page, { kind: "item,meteorite,quest,mech" });
-    const plain = PLAIN(page);
-
-    // Accepted on a filtered view: one page view, of the plain address.
-    await accept(page).click();
-    expect(await hitsUpTo(1)).toEqual([["page_view", plain]]);
-
-    // Typing, a filter, Back and Forward change the address, and the tag
-    // hears of no page view; what it reports otherwise has the plain address.
     await searchBox(page).pressSequentially("vanquish");
     await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    // The address the site gives the tag, and the address bar without the view.
+    const plain = PLAIN(page);
+    const bare = new URL("./", page.url()).href;
+
+    // Accepted on a view with a search and a filter: one page view, of the
+    // plain address, and no search.
+    await accept(page).click();
+    expect(await tag.hitsUpTo(1)).toEqual([["page_view", plain]]);
+
+    // A filter changes the address, and the tag hears of no page view.
     await typeCounter(page, "Item Icon").click();
     await expectParams(page, { find: "vanquish", kind: "meteorite,quest,mech" });
+    // The page is shown again from the back/forward cache: the tag reports
+    // the address bar, which is without the view for that moment and holds
+    // it again right after.
+    await comeBack(page);
+    expect(await tag.hitsUpTo(3)).toEqual([["page_view", plain], ["click", plain], ["page_view", bare]]);
+    await expectParams(page, { find: "vanquish", kind: "meteorite,quest,mech" });
+    // Back and Forward go the same steps as without it, and the tag hears
+    // of none; what it reports otherwise has the plain address.
     await page.goBack();
     await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
     await page.goBack();
@@ -405,21 +436,21 @@ test.describe("Google Analytics and the view", () => {
     await page.goForward();
     await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
     await page.locator(".site-note span").first().click();
-    expect(await hitsUpTo(3)).toEqual([["page_view", plain], ["click", plain], ["click", plain]]);
+    expect(await tag.hitsUpTo(4)).toEqual([["page_view", plain], ["click", plain], ["page_view", bare], ["click", plain]]);
 
-    // A reload of the filtered address, with the answer stored: again one
-    // page view of the plain address.
+    // A reload of the address with the search and the filter, the answer
+    // stored: again one page view of the plain address, and no search.
     await pageAtRest(page);
     await page.reload();
     await expect(cards(page).first()).toContainText(/vanquish/i);
     await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
-    await expect.poll(() => loads, { message: "requests for the tag" }).toBe(2);
-    expect(await hitsUpTo(1)).toEqual([["page_view", plain]]);
+    await expect.poll(() => tag.loads, { message: "requests for the tag" }).toBe(2);
+    expect(await tag.hitsUpTo(1)).toEqual([["page_view", plain]]);
 
     // Nothing the browser sent to an analytics host, in its address or as
     // its referrer, holds a word of the view.
-    expect(sent).toHaveLength(6);
-    for (const request of sent) {
+    expect(tag.sent).toHaveLength(7);
+    for (const request of tag.sent) {
       expect(decodeURIComponent(request.url)).not.toMatch(/vanquish|find|kind|meteorite/);
       expect(request.referer).toBe(`${new URL(page.url()).origin}/`);
     }
@@ -427,7 +458,7 @@ test.describe("Google Analytics and the view", () => {
     // The stand-in does report what it is shown. A change of the address
     // through the method it wrapped:
     await page.evaluate(() => window.history.pushState(null, "", "?seen=yes"));
-    expect(await hitsUpTo(2)).toEqual([["page_view", plain], ["page_view", page.url()]]);
+    expect(await tag.hitsUpTo(2)).toEqual([["page_view", plain], ["page_view", page.url()]]);
     expect(page.url()).toContain("?seen=yes");
     // And a search in the address bar. `q` is the sister sites' name for
     // the search text and is not a parameter of this site's view: the list
@@ -437,12 +468,32 @@ test.describe("Google Analytics and the view", () => {
     await page.goto("./?q=boat");
     await expect(cards(page)).toHaveCount(30);
     await expect(searchBox(page)).toHaveValue("");
-    await expect.poll(() => loads, { message: "requests for the tag" }).toBe(3);
-    expect(await hitsUpTo(2)).toEqual([["page_view", `${plain}?q=boat`], ["view_search_results", `${plain}?q=boat`, "boat"]]);
+    await expect.poll(() => tag.loads, { message: "requests for the tag" }).toBe(3);
+    expect(await tag.hitsUpTo(2)).toEqual([["page_view", `${plain}?q=boat`], ["view_search_results", `${plain}?q=boat`, "boat"]]);
     expect(new URL(page.url()).search).toBe("?q=boat");
     expect(page.problems.consoleErrors).toEqual([]);
     expect(page.problems.ownFailures).toEqual([]);
   });
+
+  for (const how of REFUSALS) {
+    test(`a page shown again while the browser refuses to change the address is kept from the tag (${how})`, async ({ page }) => {
+      await refusing(page, how);
+      const tag = await standIn(page);
+      await page.goto("./?kind=quest");
+      await expect(cards(page).first()).toBeVisible();
+      const plain = PLAIN(page);
+      await accept(page).click();
+      expect(await tag.hitsUpTo(1)).toEqual([["page_view", plain]]);
+      // The address cannot be shown without the view, so the tag is not
+      // shown the event: its next hit is the click after it.
+      await page.evaluate(() => (window.refuseHistory = true));
+      await comeBack(page);
+      await page.locator(".site-note span").first().click();
+      expect(await tag.hitsUpTo(2)).toEqual([["page_view", plain], ["click", plain]]);
+      expect(params(page)).toEqual({ kind: "quest" });
+      expect(page.problems.consoleErrors).toEqual([]);
+    });
+  }
 
   test("a link to a sister site names only the site as referrer while the address holds a view", async ({ page }) => {
     await page.goto("./");
