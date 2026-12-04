@@ -28,7 +28,7 @@ test("a misspelt mech shows the closest name under a note", async ({ page }) => 
 });
 
 test("a link with a misspelt name shows the same guess", async ({ page }) => {
-  await page.goto("./?q=tatnka");
+  await page.goto("./?find=tatnka");
   await expect(searchBox(page)).toHaveValue("tatnka");
   await expect(note(page)).toHaveText("Nothing matches “tatnka”. Showing the closest names instead.");
   await expect(cards(page)).toHaveCount(1);

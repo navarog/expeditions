@@ -78,7 +78,7 @@ banner covers neither the search box nor the first row of cards.
 
 `test/address.test.mjs` and `e2e/address.spec.mjs` check the view in the
 address. The search text, the kinds the count chips switch and the expansions
-are kept in the query string (`?q=vanquish&kind=quest&expansion=base`), so a
+are kept in the query string (`?find=vanquish&kind=quest&expansion=base`), so a
 link shows the same list, a reload keeps it, and Back and Forward step
 through the changes. The data test covers writing and reading
 (`src/search/address.mjs`): every switch there and back, defaults left out,

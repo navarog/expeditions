@@ -6,8 +6,16 @@
 // Each filter is a group of values that can each be switched on or off, all
 // on by default. Only what differs from the default is written: a group is
 // listed by its switched-on values (an empty value means none), so
-// `?q=vanquish&kind=quest&expansion=base` is a full, shareable view and the
-// plain address stays plain. Anything unknown is ignored.
+// `?find=vanquish&kind=quest&expansion=base` is a full, shareable view and
+// the plain address stays plain. Anything unknown is ignored.
+
+// The search text. Not `q`, the name the sister sites use: Google's tag
+// looks in the address bar by itself for `q`, `s`, `search`, `query` and
+// `keyword` when it starts (its "Site search", switched on for this site),
+// and sends what it finds there to Google Analytics as a search term. No
+// parameter of the view may have one of those names; test/address.test.mjs
+// checks it. See "View in the address" in CLAUDE.md.
+const TEXT_PARAM = "find";
 
 // Order matters: it is the order of the parameters in the address.
 // `values` maps the name used in the query object to the one in the address.
@@ -46,7 +54,7 @@ const isDefault = (group, selection) =>
 
 export const toSearchParams = (query) => {
   const params = new URLSearchParams();
-  if (query.text) params.set("q", query.text);
+  if (query.text) params.set(TEXT_PARAM, query.text);
   for (const group of GROUPS) {
     const selection = query[group.key];
     if (isDefault(group, selection)) continue;
@@ -66,7 +74,7 @@ export const toSearchParams = (query) => {
 export const fromSearchParams = (search) => {
   const params = new URLSearchParams(search);
   const query = defaultQuery();
-  query.text = params.get("q") || "";
+  query.text = params.get(TEXT_PARAM) || "";
   for (const group of GROUPS) {
     if (!params.has(group.param)) continue;
     const raw = params.get(group.param).trim().toLowerCase();
@@ -90,9 +98,10 @@ export const sameButText = (a, b) =>
 // The parameters the view owns. Any other parameter of the address (a
 // campaign tag, say) is not the site's to change: it stays as it came, in
 // front of the view.
-export const VIEW_PARAMS = ["q", ...GROUPS.map((group) => group.param)];
+export const VIEW_PARAMS = [TEXT_PARAM, ...GROUPS.map((group) => group.param)];
 
-// Read the way fromSearchParams reads it, so `%71=…` counts as `q` here too.
+// Read the way fromSearchParams reads it, so `f%69nd=…` counts as `find`
+// here too.
 // (The "&" in front keeps URLSearchParams from dropping a leading "?".)
 const isViewParam = (part) =>
   VIEW_PARAMS.includes([...new URLSearchParams(`&${part}`).keys()][0]);
