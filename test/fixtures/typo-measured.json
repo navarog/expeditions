@@ -1,13 +1,13 @@
 {
  "note": "The typo set's counts, before (text search only) and with the suggestions, and the control queries that found nothing in the text search but show a guess. Checked by test/typo-search.test.mjs; re-recorded only with UPDATE_TYPO_SNAPSHOT=1, see that test.",
- "typos": 788,
+ "typos": 787,
  "before": {
-  "first": 36,
-  "six": 39
+  "first": 48,
+  "six": 48
  },
  "after": {
-  "first": 753,
-  "six": 773
+  "first": 749,
+  "six": 771
  },
  "newlyShowing": [
   "character",
