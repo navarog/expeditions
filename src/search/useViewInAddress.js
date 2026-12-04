@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { fromSearchParams, sameButText, withView } from "./address.mjs";
 
 // The browser's own two methods, taken before any other script can wrap
-// them. Google's tag, once a visitor has accepted it, wraps `pushState` and
-// `replaceState` on `history` and can count every change of the address as a
-// page view. This site has one page, and a change of view is not a visit to
-// another one, so the view is written with the methods as the browser made
-// them. See "View in the address" in CLAUDE.md.
+// them. Google's tag, once a visitor has accepted it, can count a change of
+// the address as a page view. The browser sends no event for `pushState`
+// and `replaceState`, so a script that wants to hear of them wraps the two
+// on `history`. This site has one page, and a change of view is not a visit
+// to another one, so the view is written with the methods as the browser
+// made them. See "View in the address" in CLAUDE.md.
 const { pushState, replaceState } = window.history;
 
 const RETRY_MS = 1000;
@@ -57,8 +58,8 @@ export default function useViewInAddress() {
 
   useEffect(() => {
     // Back or Forward. The event stops here: nothing else on the page needs
-    // it, and Google's tag, which listens for it too, would count the step
-    // as a page view (see the top of this file). This listener is added
+    // it, and a tag that counts changes of the address as page views would
+    // count the step (see the top of this file). This listener is added
     // before the tag can be on the page, so it runs first.
     const onPopState = (event) => {
       event.stopImmediatePropagation();
