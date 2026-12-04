@@ -57,6 +57,14 @@ to an existing id is intended (a corrected name, say), update it with
 no update. Known data problems are listed at the top of
 `test/data-contract.test.mjs`; delete an entry once the card is fixed.
 
+`test/names-as-printed.test.mjs` holds three names and one sentence to what
+the cards print: item 012 is Awakened Shard in two words, quests 055 and 063
+have the printed apostrophe in "Tarkovsky’s", and item 002 says "guile" with
+a small letter. It also runs the page's search for what a visitor types
+instead (the keyboard's apostrophe, no apostrophe, the name of item 012 as
+one word) and fails if one of those cards is no longer shown.
+`e2e/names-as-printed.spec.mjs` checks the same titles in the browser.
+
 **Browser smoke tests** (`e2e/`, Playwright) against the production build,
 served locally under `/expeditions/`, at 1280×800 and 390×844:
 
