@@ -155,38 +155,47 @@ test.describe("changing the view on the page", () => {
   });
 });
 
-// Safari throws when the address has been changed too often in a short
-// time. It is played here by a browser that refuses for a while.
-test("the page works on while the browser refuses to change the address", async ({ page }) => {
-  await page.addInitScript(() => {
+// A browser can refuse to change the address when it has been changed too
+// often in a short time. Safari throws an error. Chrome drops the change
+// without one (not in these tests by itself: Playwright starts Chromium with
+// that limit switched off). Both are played here: while `window.refuseHistory`
+// is set, the browser's two methods throw, or do nothing.
+const REFUSALS = ["throws", "drops"];
+const refusing = (page, how) =>
+  page.addInitScript((how) => {
     for (const name of ["pushState", "replaceState"]) {
       const original = History.prototype[name];
       History.prototype[name] = function (...args) {
-        if (window.refuseHistory) throw new DOMException(`Attempt to use history.${name}() too often`, "SecurityError");
-        return original.apply(this, args);
+        if (!window.refuseHistory) return original.apply(this, args);
+        if (how === "throws") throw new DOMException(`Attempt to use history.${name}() too often`, "SecurityError");
       };
     }
+  }, how);
+
+for (const how of REFUSALS) {
+  test(`the page works on while the browser refuses to change the address (${how})`, async ({ page }) => {
+    await refusing(page, how);
+    await page.goto("./");
+    await expect(cards(page).first()).toBeVisible();
+    await page.evaluate(() => (window.refuseHistory = true));
+    await typeCounter(page, "Team Icon").click();
+    await searchBox(page).pressSequentially("tatanka");
+    await expect(searchBox(page)).toHaveValue("tatanka");
+    await expect(typeCounter(page, "Team Icon")).toHaveClass(/disabled/);
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).first()).toContainText("TATANKA");
+    expect(params(page)).toEqual({});
+    // Once the browser allows it again the address catches up by itself.
+    await page.evaluate(() => (window.refuseHistory = false));
+    await expectParams(page, { find: "tatanka", kind: "item,meteorite,quest,mech" });
+    // What was refused arrives as one step.
+    await page.goBack();
+    await expectParams(page, {});
+    await expect(searchBox(page)).toHaveValue("");
+    await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/disabled/);
+    expectHealthyPage(page);
   });
-  await page.goto("./");
-  await expect(cards(page).first()).toBeVisible();
-  await page.evaluate(() => (window.refuseHistory = true));
-  await typeCounter(page, "Team Icon").click();
-  await searchBox(page).pressSequentially("tatanka");
-  await expect(searchBox(page)).toHaveValue("tatanka");
-  await expect(typeCounter(page, "Team Icon")).toHaveClass(/disabled/);
-  await expect(cards(page)).toHaveCount(1);
-  await expect(cards(page).first()).toContainText("TATANKA");
-  expect(params(page)).toEqual({});
-  // Once the browser allows it again the address catches up by itself.
-  await page.evaluate(() => (window.refuseHistory = false));
-  await expectParams(page, { find: "tatanka", kind: "item,meteorite,quest,mech" });
-  // What was refused arrives as one step.
-  await page.goBack();
-  await expectParams(page, {});
-  await expect(searchBox(page)).toHaveValue("");
-  await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/disabled/);
-  expectHealthyPage(page);
-});
+}
 
 // These open an address of their own.
 test("Back from the first view leaves the site as before", async ({ page }) => {

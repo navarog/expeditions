@@ -45,8 +45,9 @@ export default function useViewInAddress() {
         // Safari throws when the address has been changed too often in a
         // short time. An error here would take the whole page down.
       }
-      // The address did not take the change. The list is right either way;
-      // the address is tried again in a moment.
+      // Chrome does not throw: past its own limit it drops the change
+      // without a word. Either way the address did not take the change.
+      // The list is right; the address is tried again in a moment.
       if (searchNow() === before) {
         const timer = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
         return () => clearTimeout(timer);
