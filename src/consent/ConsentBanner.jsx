@@ -1,9 +1,7 @@
 // Asks once whether Google Analytics may count the visit. It sits in the
 // page between the search panel and the cards, never over them, and the
 // footer's "Analytics choice" link brings it back. The question follows
-// wingsearch's banner. Wyrmsearch and finsearch have the same file with one
-// more clause in the sentence, "(which can include your search)": there the
-// tag reads the address with the search in it. See consent.js.
+// wingsearch's banner. Same file in all three repos; see consent.js.
 //
 // The sentence names what Google's tag was measured to send after Accept,
 // which is not what this site's code hands to it. Measured with the tag as

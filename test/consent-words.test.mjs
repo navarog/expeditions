@@ -1,6 +1,6 @@
-// What the consent bar tells a visitor is collected. Wyrmsearch and
-// finsearch have a test like this one for their sentence, which has one more
-// clause, "(which can include your search)".
+// What the consent bar tells a visitor is collected. The sentence is the
+// same in all three React repos (test/consent.test.mjs pins the file), and
+// so is this test.
 //
 // The sentence has to hold for what Google's tag sends by itself, not for
 // what the site's code hands to it. It describes the tag with "Enhanced
