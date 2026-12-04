@@ -140,8 +140,9 @@ read while the field is in use: its label and the hint in the empty field.
 It reads the colours the browser computed for each text and for the ground
 under it and requires the contrast line of WCAG 2: 4.5:1, or 3:1 for large
 text. The count chips beside the field and the faces of the cards are not
-looked at. `e2e/contrast.mjs`, the same file in the three React repos, does
-the reading.
+looked at. `e2e/contrast.mjs` does the reading, and `e2e/contrast.spec.mjs`
+holds it against colours whose contrast is known; both are the same in the
+three React repos and pinned by `test/readable-text.test.mjs`.
 
 **Visual comparison** of two builds, for example `master` and your branch.
 It takes the same screenshots of both, then writes
