@@ -44,7 +44,7 @@ input::placeholder {
 }
 
 
-/* The short note about the site, between the search panel and the cards. */
+/* The links to the sister sites, between the search panel and the cards. */
 .page-bar {
     display: flex;
     margin-bottom: 20px;
