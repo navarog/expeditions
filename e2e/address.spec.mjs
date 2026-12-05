@@ -3,7 +3,7 @@
 // list, and Back and Forward step through the changes. Google Analytics is
 // told nothing of it. Runs at 1280x800 and 390x844.
 import { readFileSync } from "node:fs";
-import { test, expect, expectHealthyPage, ANALYTICS, openFilters, pageAtRest } from "./fixtures.mjs";
+import { test, expect, expectHealthyPage, ANALYTICS, COUNTER, openFilters, pageAtRest } from "./fixtures.mjs";
 
 const ID = readFileSync(new URL("../src/App.js", import.meta.url), "utf8").match(/measurementId="(G-[A-Z0-9]+)"/)[1];
 const TAG = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
@@ -96,6 +96,9 @@ test.describe("changing the view on the page", () => {
 
     const fresh = await browser.newContext({ viewport: page.viewportSize() });
     await fresh.route(ANALYTICS, (route) => route.abort());
+    // A context made by hand cuts the counter off as it cuts Google off. On
+    // this machine's address nothing is counted anyway (e2e/count.spec.mjs).
+    await fresh.route(COUNTER, (route) => route.abort());
     const other = await fresh.newPage();
     await other.goto(copied);
     await expectList(other, before);
