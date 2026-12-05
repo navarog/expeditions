@@ -1,6 +1,8 @@
 // The site serves its own fonts: a first visit asks no other host for anything (the analytics
 // tag aside, which the fixtures block), and the card names are drawn in League Gothic from a
 // file on the site's own origin. Runs at 1280x800 and 390x844; see playwright.config.mjs.
+// This is a local build, which counts nothing. The published site also sends its count without
+// cookies to the counter, and nothing to any other host: e2e/count.spec.mjs holds that.
 import { test, expect, expectHealthyPage, ANALYTICS, runLaterTimers } from "./fixtures.mjs";
 
 const cardName = ".cards-container .card .name";
