@@ -242,10 +242,12 @@ sets no cookie and writes nothing to any storage of the browser.
 
 What a browser adds to any request by itself, and no site can take away: the
 internet address it connects from, its name and language (`User-Agent`,
-`Accept-Language`), and the host of the site the request was made from
-(`Origin`). The counter makes the country from the internet address, and
-tells one visit from the next by the address and the browser's name. What it
-keeps of these is set in the counter's own settings, not in this repository.
+`Accept-Language`, and in Chrome and its relatives the short `sec-ch-ua`
+lines that name the browser and the system), and the host of the site the
+request was made from (`Origin`, which holds no path). The counter makes the
+country from the internet address, and tells one visit from the next by the
+address and the browser's name. What it keeps of these is set in the
+counter's own settings, not in this repository.
 
 **Only the published site counts.** The sender sends nothing unless the page
 is at `navarog.github.io`, and nothing inside a frame. A local build, a
