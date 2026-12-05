@@ -55,7 +55,8 @@ test("a guess is never a card the filters remove", async ({ page }) => {
   await searchBox(page).fill("recn");
   await expect(cards(page)).toHaveCount(2);
   await expect(cards(page).nth(0)).toContainText("RECON DRONE");
-  await typeCounter(page, "Item Icon").click();
+  // Only the quests: the item is not offered.
+  await typeCounter(page, "Quest Icon").click();
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("RECOVER A STOLEN MAP");
   await expect(note(page)).toBeVisible();
@@ -64,7 +65,7 @@ test("a guess is never a card the filters remove", async ({ page }) => {
 test("a text whose matches the filters remove is not a typo", async ({ page }) => {
   // "change" is in the text of one meteorite. With meteorites off the list is
   // empty, and Changa, one letter away, is not offered.
-  await typeCounter(page, "Meteorite Icon").click();
+  await page.goto("./?kind=team,item,quest,mech");
   await searchBox(page).fill("change");
   await expect(cards(page)).toHaveCount(0);
   await expect(note(page)).toHaveCount(0);

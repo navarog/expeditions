@@ -13,6 +13,7 @@ import { kindOf } from "./address.mjs";
 import { nameSuggester, suggestIds } from "../suggest/suggest.mjs";
 import { useT } from "../i18n/language";
 import { expansionName } from "../card/words";
+import { KindChips, ShownKinds } from "../kinds/Kinds";
 import { useEffect, useMemo } from "react";
 import "./Search.css";
 import TeamIcon from "../assets/icons/Team.webp";
@@ -37,6 +38,33 @@ import("../assets/mechs.json").then((mechs) => {
   indexed++;
 });
 
+// The count chips of the header, in the order they are drawn: one per value
+// of the "type" group in address.mjs. See src/kinds/.
+export const KINDS = [
+  {
+    key: "team",
+    one: "character or companion card",
+    many: "character and companion cards",
+    face: <img src={TeamIcon} alt="Team Icon" />,
+  },
+  { key: "item", one: "item card", many: "item cards", face: <img src={ItemIcon} alt="Item Icon" /> },
+  {
+    key: "meteorite",
+    one: "meteorite card",
+    many: "meteorite cards",
+    face: <img src={MeteoriteIcon} alt="Meteorite Icon" />,
+  },
+  { key: "quest", one: "quest card", many: "quest cards", face: <img src={QuestIcon} alt="Quest Icon" /> },
+  {
+    // Mechs have no icon of their own in the game's icon set, so a word stands in.
+    key: "mech",
+    one: "mech",
+    many: "mechs",
+    tip: "mechs (mech mats, not cards)",
+    face: (count) => <span className="search-count-label">{count === 1 ? "mech" : "mechs"}</span>,
+  },
+];
+
 const fields = [
   "type",
   "core",
@@ -56,29 +84,46 @@ export function handleSearch(state, query) {
       ? state.searchText(query.text)
       : searchIds(cardIndex, query.text)
     : state.allCards.map((card) => card.id);
-  const passesFilters = (id) => {
-    const card = state.allCards[id];
-    return query.type[kindOf(card)] && query.expansion[card.expansion];
-  };
-
   // A text that matched nothing at all, before any filter, is most often a
   // misspelt name: show the closest names that pass the same filters, in
   // order of closeness. A text that matched anything keeps its own result,
   // even when the filters leave nothing of it.
-  if (query.text && !searchedIds.length && (state.names || indexed === 2)) {
-    if (!state.names) names = names || nameSuggester(state.allCards);
-    const { ids, guess } = suggestIds(state.names || names, query.text, passesFilters);
-    return { ...state, filteredCardIds: ids, guessFor: guess ? query.text : null };
-  }
+  // Another language brings its own name guesser and has no index to wait for.
+  const nothingMatches = !!query.text && !searchedIds.length && (!!state.names || indexed === 2);
 
-  const filteredIds = searchedIds.filter(passesFilters).sort((a, b) => {
-    const typeOrder = {"character": 0, "companion": 0, "item": 1, "meteorite": 2, "quest": 3, "mech": 4};
-    a = state.allCards[a];
-    b = state.allCards[b];
-    return (typeOrder[a.type] - typeOrder[b.type]) || (a.number - b.number) || (a.team - b.team) || a.id - b.id;
-  });
+  // The list with the kinds of `type` in it.
+  const listFor = (type) => {
+    const passesFilters = (id) => {
+      const card = state.allCards[id];
+      return type[kindOf(card)] && query.expansion[card.expansion];
+    };
 
-  return { ...state, filteredCardIds: filteredIds, guessFor: null };
+    if (nothingMatches) {
+      if (!state.names) names = names || nameSuggester(state.allCards);
+      const { ids, guess } = suggestIds(state.names || names, query.text, passesFilters);
+      return { filteredCardIds: ids, guessFor: guess ? query.text : null };
+    }
+
+    const filteredIds = searchedIds.filter(passesFilters).sort((a, b) => {
+      const typeOrder = {"character": 0, "companion": 0, "item": 1, "meteorite": 2, "quest": 3, "mech": 4};
+      a = state.allCards[a];
+      b = state.allCards[b];
+      return (typeOrder[a.type] - typeOrder[b.type]) || (a.number - b.number) || (a.team - b.team) || a.id - b.id;
+    });
+
+    return { filteredCardIds: filteredIds, guessFor: null };
+  };
+
+  // What each kind that is not in the list would add to it. Its count chip
+  // shows that number, and the page offers these when the list is empty
+  // (src/kinds/).
+  const hiddenIds = {};
+  for (const kind of Object.keys(query.type).filter((kind) => !query.type[kind]))
+    hiddenIds[kind] = listFor({ ...query.type, [kind]: true }).filteredCardIds.filter(
+      (id) => kindOf(state.allCards[id]) === kind
+    );
+
+  return { ...state, ...listFor(query.type), hiddenIds, nothingMatches };
 }
 
 // The view itself (`query`) is kept by App, which keeps it in the address
@@ -104,6 +149,18 @@ function Search({ cardState, triggerSearch, query, setQuery }) {
         fields.reduce((obj, field) => ({ ...obj, [field]: {} }), {})
       );
   }, [cardState]);
+
+  // A chip counts what the list holds of its kind, or would hold if the
+  // kind were in it.
+  const kindCounts = {
+    team: (stats.type.character || 0) + (stats.type.companion || 0),
+    item: stats.type.item,
+    meteorite: stats.type.meteorite,
+    quest: stats.type.quest,
+    mech: stats.type.mech,
+  };
+  for (const [kind, ids] of Object.entries(cardState.hiddenIds || {})) kindCounts[kind] = ids.length;
+  const setKinds = (type) => setQuery({ ...query, type });
 
   const theme = createTheme({
     typography: {
@@ -131,94 +188,9 @@ function Search({ cardState, triggerSearch, query, setQuery }) {
                 onClick={(e) => e.stopPropagation()}
                 placeholder={t("For example, vanquish...")}
               />
-              <div className="search-count-container">
-                <Tooltip title={t("Filter out all character and companion cards")}>
-                  <div
-                    className={`search-count ${
-                      query.type.team ? "" : "disabled"
-                    }`}
-                    onClick={(e) => {
-                      setQuery({
-                        ...query,
-                        type: { ...query.type, team: !query.type.team },
-                      });
-                      e.stopPropagation();
-                    }}
-                  >
-                    {(stats.type.character || 0) + (stats.type.companion || 0)}
-                    <img src={TeamIcon} alt={t("Team Icon")} />
-                  </div>
-                </Tooltip>
-                <Tooltip title={t("Filter out all item cards")}>
-                  <div
-                    className={`search-count ${
-                      query.type.item ? "" : "disabled"
-                    }`}
-                    onClick={(e) => {
-                      setQuery({
-                        ...query,
-                        type: { ...query.type, item: !query.type.item },
-                      });
-                      e.stopPropagation();
-                    }}
-                  >
-                    {stats.type.item || 0}
-                    <img src={ItemIcon} alt={t("Item Icon")} />
-                  </div>
-                </Tooltip>
-                <Tooltip title={t("Filter out all meteorite cards")}>
-                  <div
-                    className={`search-count ${
-                      query.type.meteorite ? "" : "disabled"
-                    }`}
-                    onClick={(e) => {
-                      setQuery({
-                        ...query,
-                        type: { ...query.type, meteorite: !query.type.meteorite },
-                      });
-                      e.stopPropagation();
-                    }}
-                  >
-                    {stats.type.meteorite || 0}
-                    <img src={MeteoriteIcon} alt={t("Meteorite Icon")} />
-                  </div>
-                </Tooltip>
-                <Tooltip title={t("Filter out all quest cards")}>
-                  <div
-                    className={`search-count ${
-                      query.type.quest ? "" : "disabled"
-                    }`}
-                    onClick={(e) => {
-                      setQuery({
-                        ...query,
-                        type: { ...query.type, quest: !query.type.quest },
-                      });
-                      e.stopPropagation();
-                    }}
-                  >
-                    {stats.type.quest || 0}
-                    <img src={QuestIcon} alt={t("Quest Icon")} />
-                  </div>
-                </Tooltip>
-                <Tooltip title={t("Filter out all mechs (mech mats, not cards)")}>
-                  <div
-                    className={`search-count ${
-                      query.type.mech ? "" : "disabled"
-                    }`}
-                    onClick={(e) => {
-                      setQuery({
-                        ...query,
-                        type: { ...query.type, mech: !query.type.mech },
-                      });
-                      e.stopPropagation();
-                    }}
-                  >
-                    {stats.type.mech || 0}
-                    <span className="search-count-label">{t.plural(stats.type.mech || 0, "mech", "mechs")}</span>
-                  </div>
-                </Tooltip>
-              </div>
+              <KindChips kinds={KINDS} selection={query.type} counts={kindCounts} onChange={setKinds} />
             </div>
+            <ShownKinds kinds={KINDS} selection={query.type} onChange={setKinds} />
           </AccordionSummary>
           <AccordionDetails>
             <div className="search-details">

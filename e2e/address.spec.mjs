@@ -32,11 +32,10 @@ const shownList = async (page) => {
 const expectList = (page, expected) =>
   expect.poll(() => listNow(page), { message: "the list on screen" }).toEqual(expected);
 
-// Leaves the quests of the base game: every other counter off, and Gears of
-// Corruption off in the panel.
+// Leaves the quests of the base game: a click on the quest counter, and
+// Gears of Corruption off in the panel.
 async function onlyBaseQuests(page) {
-  for (const alt of ["Team Icon", "Item Icon", "Meteorite Icon"]) await typeCounter(page, alt).click();
-  await mechCounter(page).click();
+  await typeCounter(page, "Quest Icon").click();
   await openFilters(page);
   await expansion(page, "gc").click();
 }
@@ -46,9 +45,10 @@ async function expectBaseQuests(page) {
   await expect(cards(page)).toHaveCount(30);
   await expect(cards(page).locator(".type")).toHaveText(Array(30).fill("quest"));
   await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
-  await expect(typeCounter(page, "Team Icon")).toHaveClass(/disabled/);
-  await expect(typeCounter(page, "Quest Icon")).not.toHaveClass(/disabled/);
-  await expect(mechCounter(page)).toHaveClass(/disabled/);
+  // A counter whose kind is not in the list has the class "out".
+  await expect(typeCounter(page, "Team Icon")).toHaveClass(/\bout\b/);
+  await expect(typeCounter(page, "Quest Icon")).not.toHaveClass(/\bout\b/);
+  await expect(mechCounter(page)).toHaveClass(/\bout\b/);
 }
 
 test.describe("changing the view on the page", () => {
@@ -82,10 +82,12 @@ test.describe("changing the view on the page", () => {
 
   test("a copied address opens the same list in a fresh browser", async ({ page, browser }) => {
     await searchBox(page).fill("power");
-    await typeCounter(page, "Team Icon").click();
-    await typeCounter(page, "Quest Icon").click();
+    // The first click leaves the items alone, the next two add a kind each.
+    await typeCounter(page, "Item Icon").click();
+    await typeCounter(page, "Meteorite Icon").click();
+    await mechCounter(page).click();
     await expectParams(page, { find: "power", kind: "item,meteorite,mech" });
-    await expect(typeCounter(page, "Quest Icon")).toHaveText("0");
+    await expect(typeCounter(page, "Quest Icon")).toHaveClass(/\bout\b/);
     const before = await shownList(page);
     expect(before.length).toBeGreaterThan(1);
     const copied = page.url();
@@ -98,9 +100,9 @@ test.describe("changing the view on the page", () => {
     await other.goto(copied);
     await expectList(other, before);
     await expect(searchBox(other)).toHaveValue("power");
-    await expect(typeCounter(other, "Team Icon")).toHaveClass(/disabled/);
-    await expect(typeCounter(other, "Quest Icon")).toHaveClass(/disabled/);
-    await expect(typeCounter(other, "Item Icon")).not.toHaveClass(/disabled/);
+    await expect(typeCounter(other, "Team Icon")).toHaveClass(/\bout\b/);
+    await expect(typeCounter(other, "Quest Icon")).toHaveClass(/\bout\b/);
+    await expect(typeCounter(other, "Item Icon")).not.toHaveClass(/\bout\b/);
     await expect(other).toHaveURL(copied);
     await fresh.close();
     expectHealthyPage(page);
@@ -108,35 +110,35 @@ test.describe("changing the view on the page", () => {
 
   test("Back undoes the last filter and Forward redoes it", async ({ page }) => {
     const full = await shownList(page);
-    await typeCounter(page, "Team Icon").click();
+    await typeCounter(page, "Item Icon").click();
     await expect(cards(page).first().locator(".type")).toHaveText("item");
-    const withoutTeams = await shownList(page);
+    const onlyItems = await shownList(page);
     await openFilters(page);
     await expansion(page, "core").click();
-    await expectParams(page, { kind: "item,meteorite,quest,mech", expansion: "gears" });
-    expect(new URL(page.url()).search).toBe("?kind=item,meteorite,quest,mech&expansion=gears");
-    // The five items and the two mechs of Gears of Corruption.
-    await expect(cards(page)).toHaveCount(7);
+    await expectParams(page, { kind: "item", expansion: "gears" });
+    expect(new URL(page.url()).search).toBe("?kind=item&expansion=gears");
+    // The five items of Gears of Corruption.
+    await expect(cards(page)).toHaveCount(5);
 
     await page.goBack();
-    await expectParams(page, { kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { kind: "item" });
     await expect(expansion(page, "core")).not.toHaveClass(/disabled/);
-    await expectList(page, withoutTeams);
+    await expectList(page, onlyItems);
 
     await page.goBack();
     await expectParams(page, {});
-    await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/disabled/);
+    await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/\bout\b/);
     await expectList(page, full);
 
     await page.goForward();
-    await expectParams(page, { kind: "item,meteorite,quest,mech" });
-    await expect(typeCounter(page, "Team Icon")).toHaveClass(/disabled/);
-    await expectList(page, withoutTeams);
+    await expectParams(page, { kind: "item" });
+    await expect(typeCounter(page, "Team Icon")).toHaveClass(/\bout\b/);
+    await expectList(page, onlyItems);
 
     await page.goForward();
-    await expectParams(page, { kind: "item,meteorite,quest,mech", expansion: "gears" });
+    await expectParams(page, { kind: "item", expansion: "gears" });
     await expect(expansion(page, "core")).toHaveClass(/disabled/);
-    await expect(cards(page)).toHaveCount(7);
+    await expect(cards(page)).toHaveCount(5);
     expectHealthyPage(page);
   });
 
@@ -178,21 +180,21 @@ for (const how of REFUSALS) {
     await page.goto("./");
     await expect(cards(page).first()).toBeVisible();
     await page.evaluate(() => (window.refuseHistory = true));
-    await typeCounter(page, "Team Icon").click();
+    await mechCounter(page).click();
     await searchBox(page).pressSequentially("tatanka");
     await expect(searchBox(page)).toHaveValue("tatanka");
-    await expect(typeCounter(page, "Team Icon")).toHaveClass(/disabled/);
+    await expect(typeCounter(page, "Team Icon")).toHaveClass(/\bout\b/);
     await expect(cards(page)).toHaveCount(1);
     await expect(cards(page).first()).toContainText("TATANKA");
     expect(params(page)).toEqual({});
     // Once the browser allows it again the address catches up by itself.
     await page.evaluate(() => (window.refuseHistory = false));
-    await expectParams(page, { find: "tatanka", kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { find: "tatanka", kind: "mech" });
     // What was refused arrives as one step.
     await page.goBack();
     await expectParams(page, {});
     await expect(searchBox(page)).toHaveValue("");
-    await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/disabled/);
+    await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/\bout\b/);
     expectHealthyPage(page);
   });
 }
@@ -221,10 +223,11 @@ test("Back through every step ends where the visitor came from", async ({ page }
   await page.goto("./");
   await expect(cards(page).first()).toBeVisible();
   await typeCounter(page, "Quest Icon").click();
-  await expectParams(page, { kind: "team,item,meteorite,mech" });
+  await expectParams(page, { kind: "quest" });
+  await expect(typeCounter(page, "Team Icon")).toHaveClass(/\bout\b/);
   await page.goBack();
   await expectParams(page, {});
-  await expect(typeCounter(page, "Quest Icon")).not.toHaveClass(/disabled/);
+  await expect(typeCounter(page, "Team Icon")).not.toHaveClass(/\bout\b/);
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });
@@ -278,7 +281,7 @@ test("a broken address shows the full list and is tidied; parameters of others s
   await expect.poll(() => new URL(page.url()).search).toBe("?utm_source=bgg&sort=name");
   // A change of view goes behind them.
   await typeCounter(page, "Quest Icon").click();
-  await expect.poll(() => new URL(page.url()).search).toBe("?utm_source=bgg&sort=name&kind=team,item,meteorite,mech");
+  await expect.poll(() => new URL(page.url()).search).toBe("?utm_source=bgg&sort=name&kind=quest");
   expectHealthyPage(page);
 });
 
@@ -302,8 +305,8 @@ test.describe("Google Analytics and the view", () => {
     await page.goto("./");
     await expect(cards(page).first()).toBeVisible();
     await searchBox(page).fill("vanquish");
-    await typeCounter(page, "Team Icon").click();
-    await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    await typeCounter(page, "Quest Icon").click();
+    await expectParams(page, { find: "vanquish", kind: "quest" });
 
     const asked = page.waitForRequest(TAG);
     await accept(page).click();
@@ -406,9 +409,9 @@ test.describe("Google Analytics and the view", () => {
     const tag = await standIn(page);
     await page.goto("./");
     await expect(cards(page).first()).toBeVisible();
-    await typeCounter(page, "Team Icon").click();
+    await typeCounter(page, "Quest Icon").click();
     await searchBox(page).pressSequentially("vanquish");
-    await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { find: "vanquish", kind: "quest" });
     // The address the site gives the tag, and the address bar without the view.
     const plain = PLAIN(page);
     const bare = new URL("./", page.url()).href;
@@ -419,22 +422,22 @@ test.describe("Google Analytics and the view", () => {
     expect(await tag.hitsUpTo(1)).toEqual([["page_view", plain]]);
 
     // A filter changes the address, and the tag hears of no page view.
-    await typeCounter(page, "Item Icon").click();
-    await expectParams(page, { find: "vanquish", kind: "meteorite,quest,mech" });
+    await typeCounter(page, "Meteorite Icon").click();
+    await expectParams(page, { find: "vanquish", kind: "meteorite,quest" });
     // The page is shown again from the back/forward cache: the tag reports
     // the address bar, which is without the view for that moment and holds
     // it again right after.
     await comeBack(page);
     expect(await tag.hitsUpTo(3)).toEqual([["page_view", plain], ["click", plain], ["page_view", bare]]);
-    await expectParams(page, { find: "vanquish", kind: "meteorite,quest,mech" });
+    await expectParams(page, { find: "vanquish", kind: "meteorite,quest" });
     // Back and Forward go the same steps as without it, and the tag hears
     // of none; what it reports otherwise has the plain address.
     await page.goBack();
-    await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { find: "vanquish", kind: "quest" });
     await page.goBack();
-    await expectParams(page, { kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { kind: "quest" });
     await page.goForward();
-    await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { find: "vanquish", kind: "quest" });
     await page.locator(".site-note span").first().click();
     expect(await tag.hitsUpTo(4)).toEqual([["page_view", plain], ["click", plain], ["page_view", bare], ["click", plain]]);
 
@@ -443,7 +446,7 @@ test.describe("Google Analytics and the view", () => {
     await pageAtRest(page);
     await page.reload();
     await expect(cards(page).first()).toContainText(/vanquish/i);
-    await expectParams(page, { find: "vanquish", kind: "item,meteorite,quest,mech" });
+    await expectParams(page, { find: "vanquish", kind: "quest" });
     await expect.poll(() => tag.loads, { message: "requests for the tag" }).toBe(2);
     expect(await tag.hitsUpTo(1)).toEqual([["page_view", plain]]);
 
@@ -531,7 +534,7 @@ test.describe("Google Analytics and the view", () => {
     // names the view.
     await page.evaluate(() => (window.refuseHistory = true));
     await mechCounter(page).click();
-    await expect(mechCounter(page)).not.toHaveClass(/disabled/);
+    await expect(mechCounter(page)).not.toHaveClass(/\bout\b/);
     expect(params(page)).toEqual({ kind: "team,item,meteorite,quest" });
     await expect(sisterLinks(page).first()).toHaveAttribute("referrerpolicy", "origin");
     // The address follows, and the links are as on the plain address.
