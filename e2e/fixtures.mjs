@@ -32,34 +32,44 @@ const NAME = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)
 /** The published site's address: the one place a count is sent from. */
 export const LIVE = `https://navarog.github.io/${NAME}/`;
 
-// The count addresses' lines in the page (public/index.html), as the build
-// holds them.
+/**
+ * The address this site's visits are counted at: the counter's site for it.
+ * The page holds it in one line of public/index.html, and nowhere else; a
+ * build without that line counts nothing (test/count.test.mjs).
+ */
+export const VISITS = `https://navarog-${NAME}.goatcounter.com/count`;
+
+/**
+ * The address page views are counted at: one counter's site for all the card
+ * searches, so every name sent there begins with the site's own. The page's
+ * second line is empty until that site is switched on; the tests that count
+ * page views write the address into the page themselves.
+ */
+export const VIEWS = "https://navarog.goatcounter.com/count";
+
+// The count addresses' lines in the page, as the build holds them.
 const countAddressLine = (name) => new RegExp(`<meta name="${name}" content="([^"]*)"\\s*/?>`);
 const builtPage = existsSync(join(BUILD, "index.html")) ? readFileSync(join(BUILD, "index.html"), "utf8") : "";
 const built = (name) => countAddressLine(name).exec(builtPage)?.[1] ?? "";
 
-/** The address visits are counted at ("" if the page holds none). */
-export const VISITS = built("count-visits");
-
-/** A made-up second address, for the tests that count page views as well. */
-export const VIEWS = "https://views.counter.example/count";
-
 // The ways a build is shown as the published site, and the page's HTML for
-// each. All but the first leave the build's own choice aside.
+// each. All but the first leave the build's own lines aside and write their
+// own, so the count is tested on a build that has it switched off as well.
 const without = (html, name) => html.replace(countAddressLine(name), "");
+const withLine = (html, name, address) => without(html, name).replace("</head>", `<meta name="${name}" content="${address}"/></head>`);
 const PAGES = {
   // As built.
   published: (html) => html,
-  // Visits are counted and page views are not.
-  visits: (html) => without(html, "count-views"),
-  // With a second count address: page views are counted too.
-  views: (html) => without(html, "count-views").replace(countAddressLine("count-visits"), (line) => `${line}<meta name="count-views" content="${VIEWS}"/>`),
+  // Visits are counted and page views are not: the second line is empty.
+  visits: (html) => withLine(withLine(html, "count-visits", VISITS), "count-views", ""),
+  // With the second count address: page views are counted too.
+  views: (html) => withLine(withLine(html, "count-visits", VISITS), "count-views", VIEWS),
   // With no count address: nothing is counted.
   "no address": (html) => without(without(html, "count-views"), "count-visits"),
 };
 
 /** What the build counts as it is: "visits", "views" (page views too) or "no address". */
-export const BUILT = !VISITS ? "no address" : built("count-views") ? "views" : "visits";
+export const BUILT = !built("count-visits") ? "no address" : built("count-views") ? "views" : "visits";
 
 /** What a way of showing the build counts: "visits", "views" or "no address". */
 export const counts = (site) => (site === "local" ? "no address" : site === "published" ? BUILT : site);
@@ -80,8 +90,8 @@ export const heading = (site) => (counts(site) === "no address" ? "May we count 
  * that it is automated (b=153).
  */
 export function countOfALoad(site) {
-  const visit = ["POST", VISITS, { p: "/", b: "153" }];
-  const view = ["POST", site === "published" ? built("count-views") : VIEWS, { p: "view-list", e: "true", b: "153" }];
+  const visit = ["POST", site === "published" ? built("count-visits") : VISITS, { p: "/", b: "153" }];
+  const view = ["POST", site === "published" ? built("count-views") : VIEWS, { p: `${NAME}-view-list`, e: "true", b: "153" }];
   return { "no address": [], visits: [visit], views: [visit, view] }[counts(site)];
 }
 
@@ -107,10 +117,12 @@ export const NOTHING_KEPT = { cookies: [], documentCookie: "", localStorage: [],
 
 /**
  * Shows the build under `address` (the published site's, or another): every
- * request to that origin is answered here from the build folder. `page`
- * changes the HTML of the page on its way.
+ * request to that origin is answered here from the build folder. `site` is
+ * the way it is shown: "published" (as built), or "visits", "views" and
+ * "no address", which write the page's count lines on its way.
  */
-export async function serveBuildAt(context, address, page = PAGES.published) {
+export async function serveBuildAt(context, address, site = "published") {
+  const page = PAGES[site];
   const { origin, pathname: basePath } = new URL(address);
   await context.route(`${origin}/**`, (route) => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
@@ -122,7 +134,7 @@ export async function serveBuildAt(context, address, page = PAGES.published) {
   });
 }
 
-const countAddress = (url) => COUNTER.test(url.href) || url.href.startsWith(VIEWS);
+const countAddress = (url) => COUNTER.test(url.href);
 
 /**
  * Stands in for the counter: answers every request to a count address here
@@ -155,8 +167,9 @@ export const test = base.extend({
   //   "local"       on this machine's address, as every test had it. Nothing
   //                 is counted there.
   //   "published"   under the published site's address, as built.
-  //   "visits"      the same, with one count address in the page.
-  //   "views"       the same, with a second count address in the page.
+  //   "visits"      the same, with this site's count address in the page and
+  //                 the second line empty.
+  //   "views"       the same, with the second count address in the page too.
   //   "no address"  the same, with no count address in the page.
   site: ["local", { option: true }],
   baseURL: async ({ baseURL, site }, use) => use(site === "local" ? baseURL : LIVE),
@@ -177,7 +190,7 @@ export const test = base.extend({
     });
     context.counted = [];
     if (site !== "local") {
-      await serveBuildAt(context, LIVE, PAGES[site]);
+      await serveBuildAt(context, LIVE, site);
       await standInForCounter(context);
     }
     await use(context);

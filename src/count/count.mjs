@@ -4,12 +4,15 @@
 // It reads no search, no filter, no fragment and no title, and loads no script of the counter's.
 //
 // The count addresses are lines of public/index.html, one <meta> tag each:
-//   count-visits  a GoatCounter site with "Sessions" on. The same browser name behind the same
-//                 internet address is counted once for a path in eight hours, so `/` is the visit.
-//   count-views   a second GoatCounter site with "Sessions" off. There every request is counted,
-//                 so a view is a view. (GoatCounter 2.7.0 has no parameter that does this.)
-// Without the first line nothing is counted and the page says nothing of a count. Without the
-// second, visits are counted and page views are not.
+//   count-visits  this site's own GoatCounter site, with "Sessions" on. The same browser name behind
+//                 the same internet address is counted once for a path in eight hours, so `/` is
+//                 the visit.
+//   count-views   one GoatCounter site with "Sessions" off, shared by the card searches. There every
+//                 request is counted, so a view is a view and an event is an event; every name sent
+//                 there begins with the site's own. (GoatCounter 2.7.0 has no parameter that does
+//                 this on the first site.)
+// Without the first address nothing is counted and the page says nothing of a count. Without the
+// second, visits are counted, and nothing is sent for a view or an event.
 //
 // The same file in wyrmsearch, finsearch and expeditions (test/consent.test.mjs pins it).
 const LIVE = "navarog.github.io";
@@ -72,10 +75,16 @@ export function countLine(t) {
     : t("Every visit is counted without cookies by GoatCounter, with the site you came from and your country. That count stores nothing in your browser.");
 }
 
+// To the second address, and only where there is one. The name begins with the site's own.
+const named = (own, name) => {
+  if (counting().views) send(addressOf("count-views"), { p: `${own}-${name}`, e: "true" });
+};
+
 /** A view of one kind of page: counted every time, where page views are counted. */
-export function countView(kind) {
-  if (counting().views) send(addressOf("count-views"), { p: `view-${kind}`, e: "true" });
-}
+export const countView = (own, kind) => named(own, `view-${kind}`);
+
+/** Something that happened on the page, by a fixed name: counted every time, where page views are. */
+export const countEvent = (own, name) => named(own, name);
 
 /** The visit, and the first view with it: once for each page load, when the page is first seen.
  * `own` is this site's name in its address, `kind` the kind of page that was opened. */
@@ -87,7 +96,7 @@ export function countVisit(own, kind) {
     document.removeEventListener("visibilitychange", seen);
     const r = cameFrom(own);
     send(addressOf("count-visits"), r ? { p: "/", r } : { p: "/" });
-    countView(kind);
+    countView(own, kind);
   };
   document.addEventListener("visibilitychange", seen);
   seen();

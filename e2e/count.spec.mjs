@@ -27,7 +27,6 @@ import {
   expectHealthyPage,
   pageAtRest,
   runLaterTimers,
-  counts,
   countOfALoad,
   countRequests,
   heading,
@@ -82,6 +81,10 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("the published site, as it is built", () => {
   test.use({ site: "published" });
+  // The count is switched off by taking its line out of public/index.html.
+  // Such a build counts nothing, and the group "without a count address" is
+  // its test.
+  test.skip(BUILT === "no address", "this build has no count address, so it counts nothing");
 
   test("a first visit sends the count once, asks no other host, and the question says what is counted", async ({ page, context }) => {
     const asked = new Set();
@@ -106,15 +109,26 @@ test.describe("the published site, as it is built", () => {
     expect(said[1]).toMatch(/^If you accept, Google Analytics counts visits and page views/);
     expectHealthyPage(page);
   });
+});
+
+// The page as it ships: this site's count address in its first line, and the
+// second line empty. Every count below is the visit alone: nothing is sent
+// for a view, and the page says nothing of page views.
+test.describe("the published site, counting visits", () => {
+  test.use({ site: "visits" });
+
+  const VISIT = ["POST", VISITS, { p: "/", b: "153" }];
+  const visitFrom = (host) => ["POST", VISITS, { p: "/", r: host, b: "153" }];
 
   test("a browser of this suite stops the count before it leaves, when nothing stands in for the counter", async ({ page, context }) => {
     // The page holds the real count address. Without the stand-in a request
     // to it is one to another host, like any other.
+    expect(VISITS).toMatch(/^https:\/\/[a-z0-9-]+\.goatcounter\.com\/count$/);
     await standInForCounter(context, "none");
     const failed = [];
     page.on("requestfailed", (request) => failed.push([request.url(), request.failure().errorText]));
     await open(page);
-    const expected = countOfALoad("published").map(([, address, fields]) => `${address}?${new URLSearchParams(fields)}`);
+    const expected = countOfALoad("visits").map(([, address, fields]) => `${address}?${new URLSearchParams(fields)}`);
     await expect.poll(() => context.elsewhere, { message: "requests stopped by the suite" }).toEqual(expected);
     await runLaterTimers(page);
     expect(context.elsewhere).toEqual(expected);
@@ -127,13 +141,6 @@ test.describe("the published site, as it is built", () => {
     await expect(cards(page)).toHaveCount(0);
     expect(page.problems.ownFailures).toEqual([]);
   });
-});
-
-test.describe("the published site, counting visits", () => {
-  test.use({ site: "visits" });
-
-  const VISIT = ["POST", VISITS, { p: "/", b: "153" }];
-  const visitFrom = (host) => ["POST", VISITS, { p: "/", r: host, b: "153" }];
 
   test("the count carries no cookie and no referrer header, and no cookie of the answer is kept", async ({ page, context }) => {
     // A cookie for the counter's host is in the browser before the visit.
@@ -427,19 +434,28 @@ test.describe("the published site, counting visits", () => {
   }
 });
 
-test.describe("the published site with a second count address, counting page views too", () => {
+test.describe("the published site with the second count address set, counting page views too", () => {
   test.use({ site: "views" });
 
-  const LOAD = [
-    ["POST", VISITS, { p: "/", b: "153" }],
-    ["POST", VIEWS, { p: "view-list", e: "true", b: "153" }],
-  ];
+  // The second address is one for all the card searches, so the view's name
+  // begins with this site's own.
+  const VIEW = ["POST", VIEWS, { p: `${NAME}-view-list`, e: "true", b: "153" }];
+  const LOAD = [["POST", VISITS, { p: "/", b: "153" }], VIEW];
 
-  test("a page load sends the visit to the first address and a view to the second, and every load sends its view", async ({ page, context }) => {
+  test("a page load sends the visit to the first address and its view to the second under this site's name, and every load sends its view", async ({ page, context }) => {
+    const asked = new Set();
+    page.on("request", (request) => asked.add(new URL(request.url()).origin));
     await open(page, site.addressWith(WORD), { referer: `https://forum.example/${WORD}` });
-    const first = [["POST", VISITS, { p: "/", r: "https://forum.example", b: "153" }], LOAD[1]];
+    const first = [["POST", VISITS, { p: "/", r: "https://forum.example", b: "153" }], VIEW];
     await expectCounted(page, first);
-    expect(context.counted[1]).toMatchObject({ method: "POST", url: `${VIEWS}?p=view-list&e=true&b=153`, body: null });
+    expect(context.counted[1]).toMatchObject({ method: "POST", url: `${VIEWS}?p=${NAME}-view-list&e=true&b=153`, body: null });
+    expect(new URL(context.counted[1].url).searchParams.get("p").startsWith(`${NAME}-view-`)).toBe(true);
+    // The visit went to the visits host, the view to the views host, and
+    // nothing to any other.
+    const hosts = [VISITS, VIEWS].map((address) => new URL(address).host);
+    expect(hosts[0]).not.toBe(hosts[1]);
+    expect(context.counted.map(({ url }) => new URL(url).host)).toEqual(hosts);
+    expect([...asked].sort()).toEqual([LIVE, VISITS, VIEWS].map((address) => new URL(address).origin).sort());
     await page.reload();
     await expect(searchBox(page)).toBeVisible();
     await pageAtRest(page);
@@ -447,6 +463,8 @@ test.describe("the published site with a second count address, counting page vie
     for (const request of context.counted) {
       expect(wholeOf(request)).not.toContain(WORD);
       expect([request.headers.cookie, request.headers.referer]).toEqual([undefined, undefined]);
+      // No request carries `ns`: the counter does not know it.
+      expect([...new URL(request.url).searchParams.keys()]).not.toContain("ns");
     }
     expect(await keptInBrowser(page)).toEqual(NOTHING_KEPT);
     expect(context.elsewhere).toEqual([]);
@@ -508,12 +526,14 @@ test.describe("a local build, as every other test of the suite has it", () => {
 
   for (const address of [`https://someone.github.io/${NAME}/`, `https://navarog.github.io.example/${NAME}/`, `https://www.navarog.github.io/${NAME}/`]) {
     test(`a copy of the build under ${new URL(address).hostname} counts nothing and says nothing of a count`, async ({ page, context }) => {
-      // The build as it is, with its count address, under a host name that
-      // is not the published site's; the counter's stand-in is listening.
-      expect(counts("published")).not.toBe("no address");
-      await serveBuildAt(context, address);
+      // The build with both count addresses in its page, under a host name
+      // that is not the published site's; the counter's stand-in is
+      // listening.
+      await serveBuildAt(context, address, "views");
       await standInForCounter(context);
       await open(page, `${address}?${site.short}`);
+      expect(await page.locator('meta[name="count-visits"]').getAttribute("content")).toBe(VISITS);
+      expect(await page.locator('meta[name="count-views"]').getAttribute("content")).toBe(VIEWS);
       await expectAsBefore(page, context);
     });
   }
