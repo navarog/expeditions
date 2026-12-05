@@ -29,6 +29,13 @@
     -->
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <!--
+      The count without cookies (src/count/count.mjs): the address visits are counted at.
+      Without this line nothing is counted, and the page says nothing of a count.
+      Page views are counted where a second line like it, named count-views, holds
+      the address of a second counter; there is none yet.
+    -->
+    <meta name="count-visits" content="https://navarog-expeditions.goatcounter.com/count" />
+    <!--
       Notice the use of %PUBLIC_URL% in the tags above.
       It will be replaced with the URL of the `public` folder during the build.
       Only files inside the `public` folder can be referenced from the HTML.
