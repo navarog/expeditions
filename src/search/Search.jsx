@@ -39,29 +39,69 @@ import("../assets/mechs.json").then((mechs) => {
 });
 
 // The count chips of the header, in the order they are drawn: one per value
-// of the "type" group in address.mjs. See src/kinds/.
+// of the "type" group in address.mjs. See src/kinds/. `one`, `many` and
+// `tip` are the kind's name in English; `says` gives the same words through
+// the lookup `t`, and `face` what the chip draws after its number.
 export const KINDS = [
   {
     key: "team",
     one: "character or companion card",
     many: "character and companion cards",
-    face: <img src={TeamIcon} alt="Team Icon" />,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} character or companion card", "{count} character and companion cards"),
+      many: t("character and companion cards"),
+    }),
+    face: (count, t) => <img src={TeamIcon} alt={t("Team Icon")} />,
   },
-  { key: "item", one: "item card", many: "item cards", face: <img src={ItemIcon} alt="Item Icon" /> },
+  {
+    key: "item",
+    one: "item card",
+    many: "item cards",
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} item card", "{count} item cards"),
+      many: t("item cards"),
+    }),
+    face: (count, t) => <img src={ItemIcon} alt={t("Item Icon")} />,
+  },
   {
     key: "meteorite",
     one: "meteorite card",
     many: "meteorite cards",
-    face: <img src={MeteoriteIcon} alt="Meteorite Icon" />,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} meteorite card", "{count} meteorite cards"),
+      many: t("meteorite cards"),
+    }),
+    face: (count, t) => <img src={MeteoriteIcon} alt={t("Meteorite Icon")} />,
   },
-  { key: "quest", one: "quest card", many: "quest cards", face: <img src={QuestIcon} alt="Quest Icon" /> },
   {
-    // Mechs have no icon of their own in the game's icon set, so a word stands in.
+    key: "quest",
+    one: "quest card",
+    many: "quest cards",
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} quest card", "{count} quest cards"),
+      many: t("quest cards"),
+    }),
+    face: (count, t) => <img src={QuestIcon} alt={t("Quest Icon")} />,
+  },
+  {
+    // Mechs have no icon of their own in the game's icon set, so a word
+    // stands in. It is "mechs" as the kind's name is, and not the same
+    // thing: a language may say the two differently, so the word on the
+    // chip has a note (src/i18n/i18n.mjs).
     key: "mech",
     one: "mech",
     many: "mechs",
     tip: "mechs (mech mats, not cards)",
-    face: (count) => <span className="search-count-label">{count === 1 ? "mech" : "mechs"}</span>,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} mech", "{count} mechs"),
+      many: t("mechs"),
+      tip: t("mechs (mech mats, not cards)"),
+    }),
+    face: (count, t) => (
+      <span className="search-count-label">
+        {t.plural(count, "mech|after the number on its chip", "mechs|after the number on its chip")}
+      </span>
+    ),
   },
 ];
 
