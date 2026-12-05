@@ -11,6 +11,8 @@ import {
 import { createIndex, searchIds } from "./textSearch.mjs";
 import { kindOf } from "./address.mjs";
 import { nameSuggester, suggestIds } from "../suggest/suggest.mjs";
+import { useT } from "../i18n/language";
+import { expansionName } from "../card/words";
 import { KindChips, ShownKinds } from "../kinds/Kinds";
 import { useEffect, useMemo } from "react";
 import "./Search.css";
@@ -37,29 +39,69 @@ import("../assets/mechs.json").then((mechs) => {
 });
 
 // The count chips of the header, in the order they are drawn: one per value
-// of the "type" group in address.mjs. See src/kinds/.
+// of the "type" group in address.mjs. See src/kinds/. `one`, `many` and
+// `tip` are the kind's name in English; `says` gives the same words through
+// the lookup `t`, and `face` what the chip draws after its number.
 export const KINDS = [
   {
     key: "team",
     one: "character or companion card",
     many: "character and companion cards",
-    face: <img src={TeamIcon} alt="Team Icon" />,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} character or companion card", "{count} character and companion cards"),
+      many: t("character and companion cards"),
+    }),
+    face: (count, t) => <img src={TeamIcon} alt={t("Team Icon")} />,
   },
-  { key: "item", one: "item card", many: "item cards", face: <img src={ItemIcon} alt="Item Icon" /> },
+  {
+    key: "item",
+    one: "item card",
+    many: "item cards",
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} item card", "{count} item cards"),
+      many: t("item cards"),
+    }),
+    face: (count, t) => <img src={ItemIcon} alt={t("Item Icon")} />,
+  },
   {
     key: "meteorite",
     one: "meteorite card",
     many: "meteorite cards",
-    face: <img src={MeteoriteIcon} alt="Meteorite Icon" />,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} meteorite card", "{count} meteorite cards"),
+      many: t("meteorite cards"),
+    }),
+    face: (count, t) => <img src={MeteoriteIcon} alt={t("Meteorite Icon")} />,
   },
-  { key: "quest", one: "quest card", many: "quest cards", face: <img src={QuestIcon} alt="Quest Icon" /> },
   {
-    // Mechs have no icon of their own in the game's icon set, so a word stands in.
+    key: "quest",
+    one: "quest card",
+    many: "quest cards",
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} quest card", "{count} quest cards"),
+      many: t("quest cards"),
+    }),
+    face: (count, t) => <img src={QuestIcon} alt={t("Quest Icon")} />,
+  },
+  {
+    // Mechs have no icon of their own in the game's icon set, so a word
+    // stands in. It is "mechs" as the kind's name is, and not the same
+    // thing: a language may say the two differently, so the word on the
+    // chip has a note (src/i18n/i18n.mjs).
     key: "mech",
     one: "mech",
     many: "mechs",
     tip: "mechs (mech mats, not cards)",
-    face: (count) => <span className="search-count-label">{count === 1 ? "mech" : "mechs"}</span>,
+    says: (t) => ({
+      counted: (count) => t.plural(count, "{count} mech", "{count} mechs"),
+      many: t("mechs"),
+      tip: t("mechs (mech mats, not cards)"),
+    }),
+    face: (count, t) => (
+      <span className="search-count-label">
+        {t.plural(count, "mech|after the number on its chip", "mechs|after the number on its chip")}
+      </span>
+    ),
   },
 ];
 
@@ -70,19 +112,24 @@ const fields = [
   // "conditions",
 ];
 
-// Built on the first search that finds nothing, from the cards App holds
-// (the same list for the whole visit); see src/suggest/suggest.mjs.
+// Built on the first search that finds nothing, from the English cards (the
+// same list for the whole visit); see src/suggest/suggest.mjs.
 let names;
 
+// `state` is the catalogue of the language shown (catalogue.js): the cards,
+// and for a language other than English its own text index and name guesser.
 export function handleSearch(state, query) {
   const searchedIds = query.text
-    ? searchIds(cardIndex, query.text)
+    ? state.searchText
+      ? state.searchText(query.text)
+      : searchIds(cardIndex, query.text)
     : state.allCards.map((card) => card.id);
   // A text that matched nothing at all, before any filter, is most often a
   // misspelt name: show the closest names that pass the same filters, in
   // order of closeness. A text that matched anything keeps its own result,
   // even when the filters leave nothing of it.
-  const nothingMatches = !!query.text && !searchedIds.length && indexed === 2;
+  // Another language brings its own name guesser and has no index to wait for.
+  const nothingMatches = !!query.text && !searchedIds.length && (!!state.names || indexed === 2);
 
   // The list with the kinds of `type` in it.
   const listFor = (type) => {
@@ -92,8 +139,8 @@ export function handleSearch(state, query) {
     };
 
     if (nothingMatches) {
-      names = names || nameSuggester(state.allCards);
-      const { ids, guess } = suggestIds(names, query.text, passesFilters);
+      if (!state.names) names = names || nameSuggester(state.allCards);
+      const { ids, guess } = suggestIds(state.names || names, query.text, passesFilters);
       return { filteredCardIds: ids, guessFor: guess ? query.text : null };
     }
 
@@ -122,6 +169,8 @@ export function handleSearch(state, query) {
 // The view itself (`query`) is kept by App, which keeps it in the address
 // bar; see useViewInAddress.js and address.mjs.
 function Search({ cardState, triggerSearch, query, setQuery }) {
+  const t = useT();
+
   useEffect(() => {
     triggerSearch(query);
   }, [query, triggerSearch]);
@@ -172,12 +221,12 @@ function Search({ cardState, triggerSearch, query, setQuery }) {
             <div className="search-summary">
               <TextField
                 variant="standard"
-                label="Search the card names, abilities, or numbers"
+                label={t("Search the card names, abilities, or numbers")}
                 className="search-input"
                 value={query.text}
                 onChange={(e) => setQuery({ ...query, text: e.target.value })}
                 onClick={(e) => e.stopPropagation()}
-                placeholder="For example, vanquish..."
+                placeholder={t("For example, vanquish...")}
               />
               <KindChips kinds={KINDS} selection={query.type} counts={kindCounts} onChange={setKinds} />
             </div>
@@ -185,7 +234,7 @@ function Search({ cardState, triggerSearch, query, setQuery }) {
           </AccordionSummary>
           <AccordionDetails>
             <div className="search-details">
-              <Tooltip title="Filter out expansions">
+              <Tooltip title={t("Filter out expansions")}>
                 <div className="row reverse">
                   {Object.keys(query.expansion).map((expansion) => (
                   <img
@@ -200,7 +249,7 @@ function Search({ cardState, triggerSearch, query, setQuery }) {
                       })
                     }
                     src={require(`../assets/icons/${expansion}-expansion.webp`)}
-                    alt={`${expansion} expansion`}
+                    alt={expansionName(t, expansion)}
                   />
                   ))}
                 </div>

@@ -1,6 +1,7 @@
 import { renderImagesInText } from "./Card.jsx";
+import { expansionName, typeName } from "./words";
 
-const MeteoriteCard = ({ data }) => {
+const MeteoriteCard = ({ data, t }) => {
   return (
     <div className="card">
       <div className="upper-container">
@@ -8,32 +9,32 @@ const MeteoriteCard = ({ data }) => {
           <img
             className="core-icon"
             src={require(`../assets/icons/${data.core}-v2.webp`)}
-            alt={data.core}
+            alt={t.symbol(data.core)}
           />
           {data.conditions.split(", ").map((condition, index) => (
             <div className="condition" key={index}>
               <img
                 className="meld-icon"
                 src={require(`../assets/icons/Meld-${index + 1}.webp`)}
-                alt={`meld-${index + 1}`}
+                alt={t("meld-{number}", { number: index + 1 })}
               />
               <img
                 className="condition-icon"
                 src={require(`../assets/icons/${condition}-v2.webp`)}
-                alt={condition}
+                alt={t.symbol(condition)}
               />
             </div>
           ))}
         </div>
         <div className="middle-column">
-          <div className="name">{data.name.toUpperCase()}</div>
-          <div className="type">{data.type}</div>
+          <div className="name">{t.upper(data.name)}</div>
+          <div className="type">{typeName(t, data.type)}</div>
         </div>
         <div className="right-column">
           <img
             className="meteorite-bar"
             src={require(`../assets/icons/MeteoriteBar.webp`)}
-            alt="Meteorite Bar"
+            alt={t("Meteorite Bar")}
           />
           <div className="meld">{data.meld}</div>
         </div>
@@ -42,14 +43,14 @@ const MeteoriteCard = ({ data }) => {
         <img
           className="worker"
           src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
-          alt="meeple"
+          alt={t("meeple")}
         />
         <div className="card-id">{data.number}</div>
         <div className="ability">
-          <div>{renderImagesInText(data.ability, true)}</div>
+          <div>{renderImagesInText(data.ability, t, true)}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { renderImagesInText } from "./Card.jsx";
+import { expansionName, typeName, workerName } from "./words";
 
 const convertToRoman = (num) => {
   const romanNumerals = [
@@ -29,7 +30,7 @@ const convertToRoman = (num) => {
   return result;
 };
 
-const StartingCard = ({ data }) => {
+const StartingCard = ({ data, t }) => {
   return (
     <div className="card">
       <div className="upper-container">
@@ -37,32 +38,32 @@ const StartingCard = ({ data }) => {
           <img
             className="core-icon"
             src={require(`../assets/icons/${data.core}-v2.webp`)}
-            alt={data.core}
+            alt={t.symbol(data.core)}
           />
           {data.conditions.split(", ").map((condition, index) => (
             <div className="condition" key={index}>
               <img
                 className="star-icon"
                 src={require(`../assets/icons/Star-${index + 1}.webp`)}
-                alt={`star-${index + 1}`}
+                alt={t("star-{number}", { number: index + 1 })}
               />
               <img
                 className="condition-icon"
                 src={require(`../assets/icons/${condition}-v2.webp`)}
-                alt={condition}
+                alt={t.symbol(condition)}
               />
             </div>
           ))}
         </div>
         <div className="middle-column">
-          <div className="name">{data.name.toUpperCase()}</div>
-          <div className="type">{data.type}</div>
+          <div className="name">{t.upper(data.name)}</div>
+          <div className="type">{typeName(t, data.type)}</div>
         </div>
         <div className="right-column">
           <img
             className="type-icon"
             src={require(`../assets/icons/Team-X.webp`)}
-            alt={`Team ${data.team}`}
+            alt={t("Team {number}", { number: data.team })}
           />
           <div className="team-number">{convertToRoman(data.team)}</div>
         </div>
@@ -71,13 +72,13 @@ const StartingCard = ({ data }) => {
         <img
           className="worker"
           src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
-          alt={`${data.worker} worker`}
+          alt={workerName(t, data.worker)}
         />
         <div className="ability">
-          <div>{renderImagesInText(data.ability)}</div>
+          <div>{renderImagesInText(data.ability, t)}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={`${data.expansion} expansion`}/>}
+      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>
   );
 };

@@ -131,7 +131,7 @@ test("every card and mech has a counter and an expansion switch, and every switc
 });
 
 test("parameter names and value names are unique", () => {
-  assert.deepEqual(VIEW_PARAMS, ["find", "kind", "expansion"]);
+  assert.deepEqual(VIEW_PARAMS, ["find", "kind", "expansion", "lang"]);
   assert.equal(new Set(VIEW_PARAMS).size, VIEW_PARAMS.length);
   for (const g of GROUPS) {
     const names = Object.values(g.values);
@@ -150,8 +150,9 @@ const READ_BY_GOOGLE_AS_A_SEARCH = ["q", "s", "search", "query", "keyword"];
 
 test("no parameter of the view has a name that Google's tag reads from the address as a search", () => {
   for (const name of VIEW_PARAMS) assert.ok(!READ_BY_GOOGLE_AS_A_SEARCH.includes(name.toLowerCase()), name);
-  // Nor does a view as it is written, with a text and every filter changed.
-  const query = { ...defaultQuery(), text: "boat" };
+  // Nor does a view as it is written, with a text, every filter changed and
+  // another language.
+  const query = { ...defaultQuery(), text: "boat", language: "de" };
   for (const g of GROUPS) query[g.key][Object.keys(g.values)[0]] = false;
   const written = [...new URLSearchParams(toSearchParams(query)).keys()];
   assert.deepEqual(written, VIEW_PARAMS);
