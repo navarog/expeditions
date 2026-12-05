@@ -255,10 +255,16 @@ preview and a copy of this repository published elsewhere count nothing.
 
 **The count address is one line** of `public/index.html`:
 `<meta name="count-visits" content="…" />`. Without that line nothing is
-counted. A second line, `count-views`, with the address of a second counter
-that keeps no sessions, would count page views as well: every page load then
-also sends `p=view-list&e=true` there. There is none today, so visits are
-counted and page views are not.
+counted, and nothing else has to change: the tests pass with it and
+without it.
+
+**Page views are not counted today.** The line under it,
+`<meta name="count-views" content="" />`, is empty, and while it is empty
+nothing is sent for a page view. It is the place for the address of a second
+counter, one that keeps no sessions and is shared by the card searches. The
+day it holds that address, every page load also sends
+`p=expeditions-view-list&e=true` there. The name begins with the site's own
+because the counter is shared.
 
 **What the page says** follows what is sent, and nothing else
 (`counting()` and `countLine()` in `src/count/count.mjs`). Where a count is
@@ -270,7 +276,7 @@ another host, a page without the line above) the heading and the texts are
 as they were before there was such a count: "May we count your visit?", and
 no line in the footer. So a build never says that visits are counted while
 none is, or the reverse. The line names the page view only where the second
-address is set.
+address is set, so it never says that page views are counted while none is.
 
 ## Languages
 
