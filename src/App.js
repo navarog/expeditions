@@ -6,6 +6,9 @@ import Search, { KINDS, handleSearch } from "./search/Search";
 import useViewInAddress from "./search/useViewInAddress";
 import { catalogueIn } from "./search/catalogue";
 import { useLanguage } from "./i18n/language";
+import { keepLanguageFor } from "./i18n/visitor";
+import LanguagePicker from "./i18n/LanguagePicker";
+import FirstVisit from "./i18n/FirstVisit";
 import { addressWithoutView, toSearchParams } from "./search/address.mjs";
 import Footer, { SiteNote } from "./footer/Footer";
 import ConsentBanner from "./consent/ConsentBanner";
@@ -25,13 +28,17 @@ setPageAddress(() => addressWithoutView(window.location));
 // (src/count/count.mjs).
 countVisit("expeditions", "list");
 
+// A visitor's choice of a language is kept under this site's name
+// (src/i18n/visitor.js). Nothing is, while the site ships English only.
+keepLanguageFor("expeditions");
+
 // A search of the cards in one language (`catalogue`) for a view.
 const search = (state, { catalogue, query }) => handleSearch(catalogue, query);
 
 function App() {
   // The search text, the filters and the language, all kept in the address
   // bar.
-  const [query, setQuery, viewInAddress] = useViewInAddress();
+  const [query, setQuery, viewInAddress, speech] = useViewInAddress();
 
   // The cards in the language shown: the English ones until another
   // language's file has arrived (src/i18n/language.js).
@@ -53,7 +60,7 @@ function App() {
   // it the view in the referrer. While the address holds a view, or is
   // about to, it is told the origin only.
   const linkReferrer =
-    viewInAddress || toSearchParams(query) ? "origin" : undefined;
+    viewInAddress || toSearchParams(query, speech.visitor) ? "origin" : undefined;
 
   const displayedCardIds = useMemo(
     () => cardState.filteredCardIds.slice(0, displayedCardsCount),
@@ -74,9 +81,13 @@ function App() {
         query={query}
         setQuery={setQuery}
       />
+      {/* What the site did with the browser's language, on a first visit
+          to a site that has more than English. */}
+      <FirstVisit language={query.language} named={speech.named} onPick={speech.pick} />
       <ConsentBanner site="expeditions" measurementId="G-61D8ZC6NQQ" />
       <div className="page-bar page-edge">
         <SiteNote site="expeditions" referrerPolicy={linkReferrer} />
+        <LanguagePicker language={query.language} onPick={speech.pick} />
       </div>
       {cardState.guessFor && cardState.filteredCardIds.length > 0 && (
         <div className="page-edge">
