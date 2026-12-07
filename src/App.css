@@ -33,6 +33,21 @@ input::placeholder {
     margin-right: auto;
 }
 
+/* A card with a note about its translation stands in a place of its own
+   (src/i18n/TranslationNote.jsx), which takes the box the card had in the
+   grid. A card is as wide as its column and its padding and border
+   besides (Card.css: 2 x 10px and 2 x 1px), and the grid centres it; so
+   is the place, and the card fills it. The place ends with the strip
+   under its own card, whatever the height of the row: the ⓘ stands in
+   that strip, at the card's right end. */
+.cards-container > .translation-noted {
+    box-sizing: content-box;
+    width: 100%;
+    padding-right: 22px;
+    align-self: start;
+    --translation-mark-right: 0px;
+}
+
 @media (min-width: 700px) {
     .search-container {
         min-height: 30vh;

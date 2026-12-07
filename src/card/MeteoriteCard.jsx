@@ -1,9 +1,13 @@
 import { renderImagesInText } from "./Card.jsx";
+import { lookupFor, textMarks } from "../i18n/provenance.mjs";
 import { expansionName, typeName } from "./words";
 
 const MeteoriteCard = ({ data, t }) => {
   return (
     <div className="card">
+      {/* The name and the texts carry what the card's note about its
+          translation needs of them (src/i18n/provenance.mjs): nothing, on a
+          card that has no note. */}
       <div className="upper-container">
         <div className="left-column">
           <img
@@ -27,7 +31,7 @@ const MeteoriteCard = ({ data, t }) => {
           ))}
         </div>
         <div className="middle-column">
-          <div className="name">{t.upper(data.name)}</div>
+          <div className="name" {...textMarks(data, "name")}>{lookupFor(data, "name", t).upper(data.name)}</div>
           <div className="type">{typeName(t, data.type)}</div>
         </div>
         <div className="right-column">
@@ -36,7 +40,7 @@ const MeteoriteCard = ({ data, t }) => {
             src={require(`../assets/icons/MeteoriteBar.webp`)}
             alt={t("Meteorite Bar")}
           />
-          <div className="meld">{data.meld}</div>
+          <div className="meld" {...textMarks(data, "meld")}>{data.meld}</div>
         </div>
       </div>
       <div className="lower-container">
@@ -46,8 +50,8 @@ const MeteoriteCard = ({ data, t }) => {
           alt={t("meeple")}
         />
         <div className="card-id">{data.number}</div>
-        <div className="ability">
-          <div>{renderImagesInText(data.ability, t, true)}</div>
+        <div className="ability" {...textMarks(data, "ability")}>
+          <div>{renderImagesInText(data.ability, lookupFor(data, "ability", t), true)}</div>
         </div>
       </div>
       {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}

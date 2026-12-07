@@ -1,4 +1,5 @@
 import { renderImagesInText } from "./Card.jsx";
+import { lookupFor, textMarks } from "../i18n/provenance.mjs";
 import { expansionName } from "./words";
 
 // A mech is a mech mat, not a card in the deck. The starting power and guile
@@ -7,6 +8,9 @@ import { expansionName } from "./words";
 const MechCard = ({ data, t }) => {
   return (
     <div className="card mech-card">
+      {/* The name and the texts carry what the card's note about its
+          translation needs of them (src/i18n/provenance.mjs): nothing, on a
+          card that has no note. */}
       <div className="upper-container">
         <div className="left-column mech-start">
           {["Power", "Guile"].map((resource) => (
@@ -20,7 +24,7 @@ const MechCard = ({ data, t }) => {
           ))}
         </div>
         <div className="middle-column">
-          <div className="name">{t.upper(data.name)}</div>
+          <div className="name" {...textMarks(data, "name")}>{lookupFor(data, "name", t).upper(data.name)}</div>
           <div className="type">{t("mech mat")}</div>
         </div>
         <div className="right-column" />
@@ -29,8 +33,8 @@ const MechCard = ({ data, t }) => {
         {t("Starting power and guile with Gears of Corruption, plus 1 hero worker")}
       </div>
       <div className="mech-ability">
-        <div>{renderImagesInText(data.ability, t)}</div>
-        {data.note && <div className="mech-note">{data.note}</div>}
+        <div {...textMarks(data, "ability")}>{renderImagesInText(data.ability, lookupFor(data, "ability", t))}</div>
+        {data.note && <div className="mech-note" {...textMarks(data, "note")}>{data.note}</div>}
       </div>
       {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>

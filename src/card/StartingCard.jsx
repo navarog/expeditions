@@ -1,4 +1,5 @@
 import { renderImagesInText } from "./Card.jsx";
+import { lookupFor, textMarks } from "../i18n/provenance.mjs";
 import { expansionName, typeName, workerName } from "./words";
 
 const convertToRoman = (num) => {
@@ -33,6 +34,9 @@ const convertToRoman = (num) => {
 const StartingCard = ({ data, t }) => {
   return (
     <div className="card">
+      {/* The name and the texts carry what the card's note about its
+          translation needs of them (src/i18n/provenance.mjs): nothing, on a
+          card that has no note. */}
       <div className="upper-container">
         <div className="left-column">
           <img
@@ -56,7 +60,7 @@ const StartingCard = ({ data, t }) => {
           ))}
         </div>
         <div className="middle-column">
-          <div className="name">{t.upper(data.name)}</div>
+          <div className="name" {...textMarks(data, "name")}>{lookupFor(data, "name", t).upper(data.name)}</div>
           <div className="type">{typeName(t, data.type)}</div>
         </div>
         <div className="right-column">
@@ -74,8 +78,8 @@ const StartingCard = ({ data, t }) => {
           src={require(`../assets/icons/Worker${data.worker}-v2.webp`)}
           alt={workerName(t, data.worker)}
         />
-        <div className="ability">
-          <div>{renderImagesInText(data.ability, t)}</div>
+        <div className="ability" {...textMarks(data, "ability")}>
+          <div>{renderImagesInText(data.ability, lookupFor(data, "ability", t))}</div>
         </div>
       </div>
       {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}

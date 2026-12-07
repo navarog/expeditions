@@ -6,6 +6,7 @@
 import cards from "../assets/cards.json";
 import mechs from "../assets/mechs.json";
 import { layOver } from "../i18n/i18n.mjs";
+import { withNote } from "../i18n/provenance.mjs";
 import { nameSuggester } from "../suggest/suggest.mjs";
 import { createIndex, searchIds } from "./textSearch.mjs";
 
@@ -20,6 +21,23 @@ const english = { allCards: everything };
 const TEXTS = ["name", "ability", "meld", "note"];
 const textsOf = (card) => (card.type === "item" ? [...TEXTS, "benefit"] : TEXTS);
 
+// What a card's note about its translation calls each of those texts
+// (src/i18n/provenance.mjs), by the key a language's file has it under.
+// A card has at most one text besides its name and its ability: what a
+// meteorite gives when melded, a mech's note, or what an item gives.
+const CARD_TEXTS = { name: "name", ability: "ability", meld: "text", note: "text" };
+const ITEM_TEXTS = { name: "name", ability: "ability", benefit: "text" };
+
+// The card in a language, with what the language says of where its texts
+// came from kept for the note.
+const withItsNote = (card, over) =>
+  withNote(card, layOver(card, over, textsOf(card)), over, {
+    kinds: card.type === "item" ? ITEM_TEXTS : CARD_TEXTS,
+    text: (entry, key) => entry[key],
+    title: card.name,
+    lay: (rest) => layOver(card, rest, textsOf(card)),
+  });
+
 const made = new WeakMap();
 
 /** The catalogue for a language's file; the English one when there is none. */
@@ -27,7 +45,7 @@ export function catalogueIn(file) {
   if (!file) return english;
   if (!made.has(file)) {
     const over = file.cards || {};
-    const allCards = everything.map((card) => layOver(card, over[card.id], textsOf(card)));
+    const allCards = everything.map((card) => withItsNote(card, over[card.id]));
     const index = createIndex();
     allCards.forEach((card) => index.add(card));
     made.set(file, {

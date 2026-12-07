@@ -9,6 +9,7 @@ import { useLanguage } from "./i18n/language";
 import { keepLanguageFor } from "./i18n/visitor";
 import LanguagePicker from "./i18n/LanguagePicker";
 import FirstVisit from "./i18n/FirstVisit";
+import CardPlace, { useTranslationNotes } from "./i18n/TranslationNote";
 import { addressWithoutView, toSearchParams } from "./search/address.mjs";
 import Footer, { SiteNote } from "./footer/Footer";
 import ConsentBanner from "./consent/ConsentBanner";
@@ -69,6 +70,9 @@ function App() {
 
   const hasMore = displayedCardIds.length < cardState.filteredCardIds.length;
 
+  // The notes about a card's translation: at most one is open at a time.
+  const translationNotes = useTranslationNotes();
+
   function displayMoreCards() {
     setDisplayedCardsCount(displayedCardsCount + DISPLAYED_CARDS_INCREMENT);
   }
@@ -111,8 +115,15 @@ function App() {
         hasMore={hasMore}
       >
         <div className="cards-container">
+          {/* A card stands in the list by itself. In a language whose texts
+              are not all the printed edition's, a card with such a text
+              gets a place of its own with the note that says so
+              (src/i18n/TranslationNote.jsx), which can show the card with
+              those texts in English. */}
           {displayedCardIds.map((id) => (
-            <Card key={id} data={cardState.allCards[id]} />
+            <CardPlace key={id} entry={cardState.allCards[id]} notes={translationNotes}>
+              {(shown) => <Card data={shown} />}
+            </CardPlace>
           ))}
         </div>
       </InfiniteScroll>
