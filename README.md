@@ -167,6 +167,13 @@ to a desk: under 600 px the field has the first line of the panel's header
 to itself and the chips stand under it, and under 360 px the label is drawn
 in 16 px letters (`src/search/Search.css`), where beside the chips the field
 was shorter than its label, which then ended in "…".
+From 700 px the panel is no narrower than 630 px, which leaves the field its
+full 270 px beside the chips; the longest label, German, is 268 px wide.
+`e2e/search-label-moving.spec.mjs` holds the label at moments of its way up
+and down, under 360 px: it is whole at each, and its letters go one way.
+`e2e/search-label.spec.mjs`, `src/footer/Footer.jsx` and `src/footer/Footer.css`
+are the same in the three React repos; `test/shared-files.test.mjs` pins their
+checksums.
 
 `test/typo-search.test.mjs` checks the name suggestions (`src/suggest/`):
 when a search finds nothing, the closest names are shown under a note that
