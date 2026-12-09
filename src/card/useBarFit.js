@@ -79,6 +79,20 @@ export function fitToBar(element) {
   return length * fit;
 }
 
+// The promise that fonts have loaded, asked for once for all the cards that
+// are fitted in one go and after the last of them: a font they are the
+// first to need is on its way by then, and Chrome lays the page out each
+// time it is asked for that promise.
+let asked = null;
+function fontsLoaded() {
+  if (!asked && document.fonts?.ready)
+    asked = Promise.resolve().then(() => {
+      asked = null;
+      return document.fonts.ready;
+    });
+  return asked;
+}
+
 /**
  * A ref for the element that holds the bar's text. While `on`, the text is
  * fitted when it is drawn, when `text` changes, when the card's column
@@ -120,7 +134,7 @@ export default function useBarFit(text, on) {
     };
     const fonts = document.fonts;
     fonts?.addEventListener?.("loadingdone", letters);
-    fonts?.ready?.then(letters);
+    fontsLoaded()?.then(letters);
     return () => {
       alive = false;
       column?.disconnect();
