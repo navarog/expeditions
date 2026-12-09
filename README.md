@@ -204,6 +204,13 @@ read (`oklch()`, for one). `e2e/contrast.mjs` does the reading, and
 both are the same in the three React repos and pinned by
 `test/readable-text.test.mjs`.
 
+`e2e/expansion-icon.spec.mjs` checks the expansion's icon on the cards: in
+English and in every language of `e2e/languages.site.mjs`, each card and
+mech mat of an expansion has its icon inside its own card, a pixel or more
+from the card's other symbols and from every line of its texts.
+The icon stands at the card's right edge, under the type symbol
+(`.expansion-icon` in `src/card/Card.css`).
+
 **Visual comparison** of two builds, for example `master` and your branch.
 It takes the same screenshots of both, then writes
 `visual-diff-report/index.html` with the images side by side and the share
