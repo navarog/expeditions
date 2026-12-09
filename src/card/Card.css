@@ -173,6 +173,44 @@
   bottom: -0.5em;
 }
 
+/* The coin lies on the lower right corner of an item's ability, and a last
+   line that reached the box's right end ran under it. The text now ends
+   with room for the coin (.coin-room, the last thing in the ability): a box
+   with nothing to see in it, as wide as the coin reaches into the text's
+   lines. That is 8.62cqw, the coin's picture (10cqw) less the 0.2em of it
+   that stand out of the row; a pixel, the line round the coin less the
+   box's own; and 0.1em of air.
+   The room holds a word joiner (U+2060), so no line breaks between the
+   text's last letter and the room: where the two do not fit behind the
+   words before them, the last word begins a new line and takes the room
+   along. So the room never stands on a line by itself.
+   A browser may break a line behind a picture whatever is written there. A
+   symbol of the last word that has a mark or the text's end behind it is
+   therefore in a box that does not wrap, with a joiner of its own
+   (.keeps-next; src/card/lastWord.mjs says which symbols): a full stop
+   never begins a line without its symbol. The letters are in no box of
+   their own: Chromium draws letters in a box inside the text a pixel
+   higher or lower than beside it, at some places of a page.
+   A joiner is not to be read out: each has an empty text for assistive
+   technology (the part behind the slash), which is otherwise handed every
+   joiner as a text of its own. A browser that does not know that form
+   keeps the line before it.
+   e2e/ability-coin.spec.mjs holds all of it. */
+.coin-room {
+  padding-left: 9.31cqw;
+  margin-left: 1px;
+}
+
+.keeps-next {
+  white-space: nowrap;
+}
+
+.coin-room::before,
+.keeps-next::after {
+  content: "\2060";
+  content: "\2060" / "";
+}
+
 .coin-icon {
   height: 10cqw;
   border: 1px solid white;
