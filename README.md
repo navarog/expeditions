@@ -211,6 +211,9 @@ from the card's other symbols and from every line of its texts.
 The icon stands at the card's right edge, under the type symbol
 (`.expansion-icon` in `src/card/Card.css`).
 
+`e2e/ability-coin.spec.mjs` checks the end of an item's ability against the coin that lies on the lower right corner of its box: in English and in every language of `e2e/languages.site.mjs`, no line and no symbol of the ability is under the coin or its number, outside its box or the card, or on another part of the card.
+The text ends with room for the coin, and where the room does not fit behind the last word, the word goes to a new line with it (`.coin-room` and `.keeps-next` in `src/card/Card.css`, `src/card/lastWord.mjs`).
+
 **Visual comparison** of two builds, for example `master` and your branch.
 It takes the same screenshots of both, then writes
 `visual-diff-report/index.html` with the images side by side and the share
