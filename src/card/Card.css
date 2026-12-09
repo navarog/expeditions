@@ -127,6 +127,20 @@
   margin: auto;
 }
 
+/* A card that prints a number (an item, a quest, a meteorite) prints it on
+   the lower rim of its emblem. The number hangs from the lower edge of the
+   row (.card-id, below), and beside a low box, of three lines or fewer, the
+   emblem ends at that edge. In the middle of a higher box it ended above
+   the edge, by half of what the box was higher, and the digits stood under
+   the emblem: on the card's picture and on the ability's light box and its
+   white border. So an emblem that has a number stands on the row's lower
+   edge, whatever the box's height. A starting card has no number: its
+   emblem stays in the middle of its row. e2e/card-number.spec.mjs holds
+   it. */
+.worker:has(+ .card-id) {
+  margin-bottom: 0;
+}
+
 .condition {
   display: flex;
   height: 6%;
