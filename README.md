@@ -314,13 +314,23 @@ English page with one line that offers the language, in the language's own
 words, and one button. A press on it, a pick in the picker or an address
 that names the language (`?lang=de`) shows the page in it. The names of
 cards and mechs stay English, and so do two sentences of the interface: that
-the site is not an official app, and whose the game is. A card text that a
-file lacks is shown in English, unmarked.
+the site is not an official app, and whose the game is. One more is English
+for now, the footer's sentence on what is kept for a language (see "What is
+kept"): it was written after the files were made, and no file has it yet
+(`NOT_YET` in `test/language-files.test.mjs`). A card text that a file lacks
+is shown in English, as the English page draws it and with no mark to see
+(see "A text left in English").
 
 **The files are made outside this repository**, by the tools that
 translate, each with its entry of the list, and are not edited by hand: a
 file is replaced whole, and so is the list. A correction comes through the
 form (see "A better translation"), not as an edit of a file here.
+`test/language-files.sha256` holds the SHA-256 of every file under
+`public/i18n/`, and `test/language-sums.test.mjs` fails on a file that was
+changed, is gone or is not in that list, with a message that says where a
+correction goes. After the files were made again, a maintainer runs
+`node scripts/language-sums.mjs`, which writes the list anew (with `--check`
+it only compares), and commits the list with the files.
 
 The rest of this section says how it works: the lookup, the files, the
 picker, what is kept, a first visit, the note on a card that says which of
@@ -480,6 +490,22 @@ comes; the address then goes plain again. A language the site showed by
 itself is not a choice and is not kept, and neither is one that a link
 names. No cookie is written (`src/i18n/visitor.js`).
 
+The footer says it to the visitor in one sentence, after the notice and
+before the link to the settings, on a site whose page says that it has
+languages: "A language you choose is kept nowhere but in this browser, and
+the site sends it to no one else. Clearing this site's data in the browser
+removes what was kept." It holds in each case above: with the one name in
+`localStorage`, with the pick in the address before an answer, and in a
+browser that refuses to keep anything, where a choice lasts for the page
+view. The site has no code that takes the name out again; the browser's own
+clearing of the site's data does. Two things the sentence does not speak of:
+the page asks the site's own host for the file of the language it shows, as
+it asks for every other part of the page, and "Suggest a better translation"
+opens GitHub's form with the language in its address, at the visitor's own
+press. A change of what is kept or sent for a language is a change of this
+sentence, and the reverse; `e2e/footer.spec.mjs` holds its place and each of
+its three statements.
+
 **A first visit.** Without a choice the site looks at the browser's
 languages (`navigator.languages`), in the browser's order
 (`src/i18n/languages.mjs`). A language that a printed edition or a reader
@@ -527,6 +553,22 @@ the English text" puts those texts, and no others, into English, marked
 is no room below, else at its right or its left. On a window with room on no
 side it lies over a part of its own card. On a phone a card of this site fills most of the window, so there the
 box often does, and follows its card when the page is scrolled.
+
+**A text left in English.** A text of a card that the language's file does
+not carry is the English one. The page draws it as the English page does and
+says on its element that it is English, with `lang="en"` and `dir="ltr"`: a
+screen reader reads it as English, and a language written from right to left
+does not turn it. A meteorite's ability is then cut where English ends a
+sentence, and the symbols of any such text are named in English. The
+catalogue tells it once, when it lays the language over the English card
+(`leftInEnglish` in `src/i18n/provenance.mjs`), and `textMarks` and
+`lookupFor` hand it to the card. Such a text has no note and no mark of one:
+the note names translations, and this is none. Three things are as they
+were: a text of symbols only, which is no language's; a name, which stays
+English with nothing said of it (`NAMES` in `src/search/catalogue.js`); and
+every element of the English page. `test/translation-note.test.mjs` holds
+the rule, and `e2e/i18n.spec.mjs` draws a meteorite's ability with and
+without the language's text.
 
 In a language that has machine translation the footer says the rule in one
 sentence, "Card names and texts come from the printed edition where one
@@ -643,10 +685,11 @@ and no line" in `e2e/language-choice.spec.mjs`, with the tag in the picker's
 panel) and by the count's own test, which takes texts out of a file until it
 is over the line.
 
-**Not here yet:** a mark on a text that is still English (a text a
-language's file lacks is shown in English, unmarked); and the layout for a
-language written from right to left (`dir` is set on `<html>`, and `ltr` on
-a text that is shown in English on purpose; nothing more).
+**Not here yet:** a mark to see on a text that is still English (a text a
+language's file lacks says that it is English to a screen reader, and shows
+nothing to the eye); and the layout for a language written from right to
+left (`dir` is set on `<html>`, and `ltr` on a text that is shown in English,
+on purpose or because the file lacks it; nothing more).
 
 ## Learn More
 
@@ -683,7 +726,12 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 A short row of links above the cards and the footer after the last card link
 the other card searches. The footer also says that this is not an official
 Stonemaier Games app, in the words of Wingsearch's footer; nothing above the
-cards says it (`e2e/footer.spec.mjs` checks both).
+cards says it (`e2e/footer.spec.mjs` checks both). A link of the row above
+the cards stays whole where the row wraps (`.page-bar .site-note a` in
+`src/App.css`): a link broken in two is not what lies at the middle of its
+own box, so a press there misses it. The same test file reads every link's
+box from 320 px wide to a desk, on a first visit, in English and in the
+tests' made-up language.
 `src/footer/sites.json` lists the four card searches (Wingspan, Wyrmspan,
 Finspan, Expeditions) with their addresses. The same file is in the
 wyrmsearch, finsearch and expeditions repos, and `test/footer.test.mjs`, also
