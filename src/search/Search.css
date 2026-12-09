@@ -165,7 +165,11 @@
      here the letters' size is one of the things the label moves by. The
      time and the curve are the component library's own: where the list of
      properties is longer than the list of times, the times are used
-     again. */
+     again.
+     What it costs: a window made narrower across 360 px (a phone turned
+     upright) changes the resting label's letters over the same 200 ms and
+     no longer at once, and at 320 px the first frame of that still has the
+     18.3 px letters, in which the German label ends in "…". */
   .search-input .MuiInputLabel-root {
     transition-property: color, transform, max-width, font-size;
   }
