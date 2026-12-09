@@ -165,14 +165,27 @@ const spread = (bars, full) => {
 };
 /** Where a card's text lies against its own bar, and its letter: the same wherever the card stands on the page. */
 const placeOf = (bar) => ({
-  text: bar.text,
-  lines: bar.lines,
-  top: Math.round((bar.top - bar.bar.top) * 100) / 100,
-  bottom: Math.round((bar.bottom - bar.bar.top) * 100) / 100,
-  left: Math.round((bar.left - bar.bar.left) * 100) / 100,
-  right: Math.round((bar.right - bar.bar.left) * 100) / 100,
-  letter: Math.round(bar.letter * 100) / 100,
+  top: bar.top - bar.bar.top,
+  bottom: bar.bottom - bar.bar.top,
+  left: bar.left - bar.bar.left,
+  right: bar.right - bar.bar.left,
+  letter: bar.letter,
 });
+/** The cards of `now` whose text is not drawn as in `then`: another text, other lines, or a place or a letter that is not the same. */
+const drawnOtherwise = (now, then) => {
+  const was = new Map(then.map((bar) => [bar.number, bar]));
+  const moved = (bar) => Object.entries(placeOf(bar)).filter(([key, value]) => Math.abs(value - placeOf(was.get(bar.number))[key]) > NEAR);
+  return said(
+    now,
+    (bar) => !was.has(bar.number) || bar.text !== was.get(bar.number).text || bar.lines !== was.get(bar.number).lines || moved(bar).length > 0,
+    (bar) =>
+      was.has(bar.number)
+        ? `${bar.lines} lines for ${was.get(bar.number).lines}; ${moved(bar)
+            .map(([key, value]) => `${key} ${value.toFixed(2)} for ${placeOf(was.get(bar.number))[key].toFixed(2)}`)
+            .join(", ")}`
+        : "not there before"
+  );
+};
 
 async function english(page) {
   await page.goto("./?kind=meteorite");
@@ -235,7 +248,8 @@ for (const { code } of ships.languages)
 if (ships.languages.length)
   test(`${ships.languages[0].code}: a text drawn smaller is the English one again, where and as large as English has it, once its card's note is asked for the English text`, async ({ page }) => {
     const { code } = ships.languages[0];
-    const before = new Map((await english(page)).map((bar) => [bar.number, placeOf(bar)]));
+    const inEnglish = await english(page);
+    const before = new Map(inEnglish.map((bar) => [bar.number, bar]));
     await pageAtRest(page);
     await page.goto(`./?lang=${code}&kind=meteorite`);
     await expect(page.locator("html")).toHaveAttribute("lang", files.get(code).language);
@@ -245,15 +259,16 @@ if (ships.languages.length)
     // longer than the room of a text that is.
     const smaller = bars.filter((bar) => bar.letter < before.get(bar.number).letter - NEAR);
     expect(smaller.length, `cards whose text is drawn smaller in ${code}`).toBeGreaterThan(0);
-    const small = smaller.reduce((highest, bar) => (before.get(bar.number).top < before.get(highest.number).top ? bar : highest));
+    const small = smaller.reduce((highest, bar) => (placeOf(before.get(bar.number)).top < placeOf(before.get(highest.number)).top ? bar : highest));
     const place = page.locator(".cards-container > .translation-noted").filter({ has: page.locator(".card-id", { hasText: small.number }) });
     await place.locator(".translation-note-mark").click();
     await place.locator(".translation-note-english").click();
     await expect(place.locator(".meld")).toHaveAttribute("lang", "en");
     await page.keyboard.press("Escape");
     await expect(page.locator(".translation-note")).toHaveCount(0);
-    const after = (await barsOf(page)).find((bar) => bar.number === small.number);
-    expect(placeOf(after)).toEqual(before.get(small.number));
+    const after = (await barsOf(page)).filter((bar) => bar.number === small.number);
+    expect(after.map((bar) => bar.text)).toEqual([before.get(small.number).text]);
+    expect(drawnOtherwise(after, inEnglish)).toEqual([]);
     expectHealthyPage(page);
   });
 
@@ -274,6 +289,40 @@ const words = (letters) => {
 const LADDER = new Map(METEORITES.map((card, index) => [card.id, words(Math.round(LONGEST * (0.5 + (1.5 * index) / (METEORITES.length - 1))))]));
 const madeUpFile = languageFile({ cards: Object.fromEntries([...LADDER].map(([id, meld]) => [id, { meld }])) });
 
+/**
+ * What holds of every made-up text, however long, at every width. `full` is
+ * the letter of an English text; without it, the largest letter on the page.
+ * Returns the texts on one line and those on more.
+ */
+async function ladderHolds(page, full) {
+  const bars = await barsOf(page);
+  expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(METEORITES.map((card) => [card.number, LADDER.get(card.id)])));
+  expect(onEmblem(bars)).toEqual([]);
+  expect(tooSmall(bars)).toEqual([]);
+  // A text on one line is in its place. One that is too long for one line
+  // in the smallest letter breaks into lines, as every text too long for
+  // the bar did before: in the smallest letter, and inside the card.
+  const one = bars.filter((bar) => bar.lines === 1);
+  const more = bars.filter((bar) => bar.lines !== 1);
+  expect(outOfPlace(one)).toEqual([]);
+  expect(
+    said(
+      more,
+      (bar) => bar.letter > SMALLEST + NEAR,
+      (bar) => `${bar.lines} lines in a letter of ${bar.letter.toFixed(2)}, which could be smaller`
+    )
+  ).toEqual([]);
+  expect(
+    said(
+      more,
+      (bar) => bar.left < bar.card.left || bar.right > bar.card.right || bar.top < bar.card.top || bar.bottom > bar.ability + NEAR,
+      () => "a line outside the card or under the ability's box"
+    )
+  ).toEqual([]);
+  expect(spread(bars, full ?? Math.max(...bars.map((bar) => bar.letter))), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+  return { bars, one, more };
+}
+
 test("made-up texts up to twice as long as the longest that ships end under the emblem, on one line for as long as the smallest letter allows, also when the window changes its width", async ({ page }) => {
   expect(Math.max(...[...LADDER.values()].map((text) => text.length))).toBeGreaterThanOrEqual(2 * LONGEST);
   const full = (await english(page))[0].letter;
@@ -281,50 +330,28 @@ test("made-up texts up to twice as long as the longest that ships end under the 
   await speak(page, { file: madeUpFile });
   await page.goto(`./?lang=${CODE}&kind=meteorite`);
   await expect(page.locator("html")).toHaveAttribute("lang", CODE);
-
-  // What holds of every text, however long, at every width.
-  const holds = async () => {
-    const bars = await barsOf(page);
-    expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(METEORITES.map((card) => [card.number, LADDER.get(card.id)])));
-    expect(onEmblem(bars)).toEqual([]);
-    expect(tooSmall(bars)).toEqual([]);
-    // A text on one line is in its place. One that is too long for one line
-    // in the smallest letter breaks into lines, as every text too long for
-    // the bar did before: in the smallest letter, and inside the card.
-    const one = bars.filter((bar) => bar.lines === 1);
-    const more = bars.filter((bar) => bar.lines !== 1);
-    expect(outOfPlace(one)).toEqual([]);
-    expect(
-      said(
-        more,
-        (bar) => bar.letter > SMALLEST + NEAR,
-        (bar) => `${bar.lines} lines in a letter of ${bar.letter.toFixed(2)}, which could be smaller`
-      )
-    ).toEqual([]);
-    expect(
-      said(
-        more,
-        (bar) => bar.left < bar.card.left || bar.right > bar.card.right || bar.top < bar.card.top || bar.bottom > bar.ability + NEAR,
-        () => "a line outside the card or under the ability's box"
-      )
-    ).toEqual([]);
-    expect(spread(bars, full), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
-    return { bars, one, more };
-  };
+  const holds = () => ladderHolds(page, full);
 
   // All three are there: a text in the full letter, one drawn smaller on its
   // one line, and one too long for that.
-  const { one, more } = await holds();
+  const { bars, one, more } = await holds();
   expect(one.filter((bar) => Math.abs(bar.letter - full) <= NEAR / 10).length, "texts in the full letter").toBeGreaterThan(0);
   expect(one.filter((bar) => bar.letter < full - NEAR && bar.text.length > LONGEST).length, "texts longer than any shipped one, drawn smaller on one line").toBeGreaterThan(0);
   expect(more.length, "texts too long for one line in the smallest letter").toBeGreaterThan(0);
 
-  // A narrower window: the cards are of another width, and the texts are fitted to it.
+  // A narrower window: the cards are of another width, and the texts are
+  // fitted to it as they are on a page that is loaded at that width. And
+  // back again.
+  const address = page.url();
   const { width, height } = page.viewportSize();
   await page.setViewportSize({ width: width > 1000 ? 1000 : 320, height });
-  await holds();
+  const narrowed = (await holds()).bars;
+  await pageAtRest(page);
+  await page.goto(address);
+  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+  expect(drawnOtherwise(narrowed, (await holds()).bars)).toEqual([]);
   await page.setViewportSize({ width, height });
-  await holds();
+  expect(drawnOtherwise((await holds()).bars, bars)).toEqual([]);
   await pageAtRest(page);
 
   // The smallest letter is no smaller than the smallest of a card's text
@@ -343,5 +370,46 @@ test("made-up texts up to twice as long as the longest that ships end under the 
   expect(notes.length, "notes on the mechs").toBeGreaterThan(0);
   expect(SMALLEST).toBeGreaterThanOrEqual(Math.min(...notes) - NEAR / 10);
   expect(SMALLEST).toBeLessThanOrEqual(Math.max(...notes) + NEAR / 10);
+  expectHealthyPage(page);
+});
+
+test("made-up texts are fitted to the site's own letters when its font arrives after the cards are drawn", async ({ page }) => {
+  // The font's file can be held back.
+  let gate = Promise.resolve();
+  await page.route(/\.woff2?(\?|$)/, async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await speak(page, { file: madeUpFile });
+  const address = `./?lang=${CODE}&kind=meteorite`;
+  // As they are drawn when the font is there.
+  await page.goto(address);
+  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+  const usual = (await ladderHolds(page)).bars;
+  await pageAtRest(page);
+
+  // Once more with the font held back: the cards are first drawn, and their
+  // texts fitted, in the browser's own letters. The page has not loaded
+  // while the font is on its way, so the visit is not waited for to its end.
+  let arrive;
+  gate = new Promise((resolve) => {
+    arrive = resolve;
+  });
+  await page.goto(address, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+  await expect(shown(page)).toHaveCount(METEORITES.length);
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loading");
+  // The control: a text of the browser's own letters is longer, so texts
+  // that are in the full letter with the font are drawn smaller without it.
+  const letters = () => shown(page).locator(".meld").evaluateAll((texts) => texts.map((text) => (parseFloat(getComputedStyle(text).fontSize) * text.getBoundingClientRect().height) / text.offsetHeight));
+  const meanwhile = await letters();
+  expect(meanwhile.length).toBe(usual.length);
+
+  arrive();
+  const bars = (await ladderHolds(page)).bars;
+  expect(await page.evaluate(() => document.fonts.status)).toBe("loaded");
+  expect(drawnOtherwise(bars, usual)).toEqual([]);
+  const now = await letters();
+  expect(meanwhile.filter((letter, index) => letter < now[index] * 0.95).length, "texts that were drawn smaller before the font arrived").toBeGreaterThan(0);
   expectHealthyPage(page);
 });
