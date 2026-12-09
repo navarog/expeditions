@@ -94,7 +94,7 @@ jobs:
   # Two, the fewest with which the slower shard's job is expected to stay under six
   # minutes. Timed on 9 Dec 2026 on another machine, two tests at a time as here: the
   # whole list took 4m 15s, and the two shards by themselves 1m 52s and 2m 35s, the second
-  # 2m 0s when it was run again. Of the time of all the tests in the whole run, the second
+  # 1m 59s when it was run again. Of the time of all the tests in the whole run, the second
   # shard's took 54 hundredths. The workflow's run of 8 Dec took 5m 15s over the list as
   # it was then, so the second shard is expected to take about three minutes, and its job
   # about a minute more for its set-up, most of it npm ci.
