@@ -1,0 +1,344 @@
+// The text that runs up a meteorite card's bar, in English and in every
+// language the site ships (src/card/useBarFit.js, `.meld-fit` in
+// src/card/Card.css; README, "Languages"). The bar and the emblem at its
+// head are one picture, and the text has the strip under the emblem for its
+// room. The English texts are as long as that strip at most. A longer text
+// in another language used to run on, up over the emblem, or to break into
+// a second line beside the bar; it is now drawn smaller by as much as it is
+// too long, on one line, and ends under the emblem.
+//
+// Held here at 1280x800 and 390x844, by the layout: the boxes the browser
+// gives the text's lines, turned and made smaller as they are drawn,
+// against the emblem's lower edge and the strip's sides, which are read
+// from the bar's picture (the lowest row with a purple pixel of the flame;
+// the picture's opaque columns at half its height), and against the box of
+// the card's ability, under which no text may begin. The languages are read
+// from e2e/languages.site.mjs, each with its own file. One more case has
+// texts in made-up words, from half as long as the longest text a language
+// ships to twice as long, and changes the window's width under them.
+//
+// What it does not see: the ink of a letter that reaches over its own box,
+// and a window of another size than those it opens.
+import { readFileSync } from "node:fs";
+import * as fixtures from "./fixtures.mjs";
+import ships from "./languages.site.mjs";
+import { CODE, languageFile, speak } from "./made-up-language.mjs";
+
+const { test, expect, expectHealthyPage, pageAtRest } = fixtures;
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+// What a language's file exports: data and no code (test/language-files.test.mjs holds that).
+const data = (path) => JSON.parse(read(path).replace(/^export default /, "").replace(/;\n$/, ""));
+const METEORITES = JSON.parse(read("src/assets/cards.json")).filter((card) => card.type === "meteorite");
+const files = new Map(ships.languages.map(({ code }) => [code, data(`public/i18n/${code}.js`)]));
+// The longest text a language ships for a bar, in letters; where none ships, the longest English one.
+const LONGEST = Math.max(...METEORITES.flatMap((card) => [card.meld, ...[...files.values()].map((file) => file.cards[card.id]?.meld ?? "")]).map((text) => text.length));
+
+// A letter's size is said in hundredths of the card's width, as the
+// stylesheet says it (cqw). The smallest the bar's text is drawn in
+// (`.meld-fit` in Card.css); no letter of a card's text is smaller than a
+// mech's notes, which the last test reads from the page.
+const SMALLEST = 5;
+// How far two measures of one length may lie apart, in px and in hundredths of the card's width.
+const NEAR = 0.05;
+
+const shown = (page) => page.locator(".cards-container .card");
+
+/**
+ * Every meteorite's bar on the page, by the layout, in px of the window: the
+ * boxes of the text's lines, the emblem's lower edge and the strip's two
+ * sides (from the bar's picture), the card's box, and the letter the text
+ * is drawn in.
+ */
+async function barsOf(page) {
+  await expect(shown(page)).toHaveCount(METEORITES.length);
+  await page.evaluate(() => document.fonts.ready);
+  await pageAtRest(page);
+  const bars = await page.evaluate(() => {
+    // The picture, read once: the share of its height at which the flame's
+    // purple ends, and the shares of its width between which the strip is
+    // opaque at half the picture's height.
+    const pictures = new Map();
+    const pictureOf = (img) => {
+      if (pictures.has(img.currentSrc)) return pictures.get(img.currentSrc);
+      const canvas = document.createElement("canvas");
+      const [width, height] = [img.naturalWidth, img.naturalHeight];
+      Object.assign(canvas, { width, height });
+      const context = canvas.getContext("2d");
+      context.drawImage(img, 0, 0);
+      const { data: rgba } = context.getImageData(0, 0, width, height);
+      const at = (x, y) => rgba.subarray((y * width + x) * 4, (y * width + x) * 4 + 4);
+      const purple = ([r, g, b, a]) => a >= 128 && b - g >= 50 && r - g >= 10;
+      let last = -1;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (purple(at(x, y))) last = y;
+      const half = Math.floor(height / 2);
+      const opaque = [...Array(width).keys()].filter((x) => at(x, half)[3] >= 128);
+      const picture = { emblem: (last + 1) / height, strip: [opaque[0] / width, (opaque[opaque.length - 1] + 1) / width] };
+      pictures.set(img.currentSrc, picture);
+      return picture;
+    };
+    return [...document.querySelectorAll(".cards-container .card")].map((card) => {
+      const text = card.querySelector(".meld");
+      const img = card.querySelector(".meteorite-bar");
+      const picture = pictureOf(img);
+      const bar = img.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()].filter((line) => line.width > 0 && line.height > 0);
+      const box = card.getBoundingClientRect();
+      const style = getComputedStyle(card);
+      const width = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      // The letter as drawn: the size the text is set in, times the share of its own size the text's box is drawn in.
+      const letter = (parseFloat(getComputedStyle(text).fontSize) * text.getBoundingClientRect().height) / text.offsetHeight;
+      return {
+        number: card.querySelector(".card-id").textContent.trim(),
+        name: card.querySelector(".name").textContent.trim(),
+        text: text.textContent,
+        english: text.getAttribute("lang") === "en",
+        lines: lines.length,
+        top: Math.min(...lines.map((line) => line.top)),
+        bottom: Math.max(...lines.map((line) => line.bottom)),
+        left: Math.min(...lines.map((line) => line.left)),
+        right: Math.max(...lines.map((line) => line.right)),
+        emblem: bar.top + picture.emblem * bar.height,
+        emblemShare: picture.emblem,
+        strip: picture.strip.map((share) => bar.left + share * bar.width),
+        bar: { left: bar.left, top: bar.top, bottom: bar.bottom },
+        ability: card.querySelector(".ability").getBoundingClientRect().top,
+        card: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+        letter: (letter / width) * 100,
+      };
+    });
+  });
+  // The picture was read: the flame ends in the upper third of the bar, and the strip is a part of the picture's width.
+  for (const bar of bars) {
+    expect(bar.emblemShare, "where the bar's picture says its emblem ends").toBeGreaterThan(0.05);
+    expect(bar.emblemShare, "where the bar's picture says its emblem ends").toBeLessThan(0.34);
+    expect(bar.strip[1] - bar.strip[0], "the strip's width in the bar's picture").toBeGreaterThan(0);
+  }
+  return bars;
+}
+
+const px = (length) => `${length.toFixed(1)} px`;
+const said = (bars, wrong, what) => bars.filter(wrong).map((bar) => `${bar.number} ${bar.name}: ${what(bar)} ("${bar.text}")`);
+
+/** The cards whose text reaches the emblem: its highest box is above the emblem's lower edge. */
+const onEmblem = (bars) =>
+  said(
+    bars,
+    (bar) => bar.top < bar.emblem,
+    (bar) => `${px(bar.emblem - bar.top)} above the emblem's lower edge`
+  );
+/** The cards whose text is not on one line. */
+const broken = (bars) =>
+  said(
+    bars,
+    (bar) => bar.lines !== 1,
+    (bar) => `${bar.lines} lines`
+  );
+/** The cards whose text is not in its place: between the strip's sides, from the bar's foot or the top of the ability's box up, inside the card. */
+const outOfPlace = (bars) =>
+  said(
+    bars,
+    (bar) =>
+      bar.left < bar.strip[0] - NEAR ||
+      bar.right > bar.strip[1] + NEAR ||
+      bar.bottom > bar.bar.bottom + NEAR ||
+      bar.bottom > bar.ability + NEAR ||
+      bar.left < bar.card.left ||
+      bar.right > bar.card.right ||
+      bar.top < bar.card.top ||
+      bar.bottom > bar.card.bottom,
+    (bar) => `its lines lie from ${px(bar.left - bar.strip[0])} to ${px(bar.right - bar.strip[0])} from the strip's side, which is ${px(bar.strip[1] - bar.strip[0])} wide, and begin ${px(bar.bar.bottom - bar.bottom)} above the bar's foot and ${px(bar.ability - bar.bottom)} above the ability's box`
+  );
+/** The cards whose text is drawn in a letter smaller than the smallest. */
+const tooSmall = (bars) =>
+  said(
+    bars,
+    (bar) => bar.letter < SMALLEST - NEAR,
+    (bar) => `a letter of ${bar.letter.toFixed(2)} hundredths of the card's width`
+  );
+/** Of the cards whose text is drawn smaller on one line: how far apart their upper ends lie under the emblem, in px. A text made smaller fills its room, so they end at one height. */
+const spread = (bars, full) => {
+  const ends = bars.filter((bar) => bar.lines === 1 && bar.letter < full - NEAR && bar.letter > SMALLEST + NEAR).map((bar) => bar.top - bar.emblem);
+  return ends.length ? Math.max(...ends) - Math.min(...ends) : 0;
+};
+/** Where a card's text lies against its own bar, and its letter: the same wherever the card stands on the page. */
+const placeOf = (bar) => ({
+  text: bar.text,
+  lines: bar.lines,
+  top: Math.round((bar.top - bar.bar.top) * 100) / 100,
+  bottom: Math.round((bar.bottom - bar.bar.top) * 100) / 100,
+  left: Math.round((bar.left - bar.bar.left) * 100) / 100,
+  right: Math.round((bar.right - bar.bar.left) * 100) / 100,
+  letter: Math.round(bar.letter * 100) / 100,
+});
+
+async function english(page) {
+  await page.goto("./?kind=meteorite");
+  const bars = await barsOf(page);
+  expect(bars.map((bar) => bar.text).sort()).toEqual(METEORITES.map((card) => card.meld).sort());
+  return bars;
+}
+
+// ---- English
+
+test("English: every meteorite's text is on one line in the strip of its bar, in one letter, and ends under the emblem", async ({ page }) => {
+  const bars = await english(page);
+  expect(onEmblem(bars)).toEqual([]);
+  expect(broken(bars)).toEqual([]);
+  expect(outOfPlace(bars)).toEqual([]);
+  // The printed texts are not fitted: all are in the letter of the first.
+  const full = bars[0].letter;
+  expect(full).toBeGreaterThan(SMALLEST);
+  expect(
+    said(
+      bars,
+      (bar) => Math.abs(bar.letter - full) > NEAR / 10,
+      (bar) => `a letter of ${bar.letter.toFixed(2)}, not ${full.toFixed(2)}`
+    )
+  ).toEqual([]);
+  expectHealthyPage(page);
+});
+
+// ---- The languages the site ships
+
+for (const { code } of ships.languages)
+  test(`${code}: no meteorite's text reaches the emblem of its bar, and each is on one line in the strip, in a letter no smaller than the smallest`, async ({ page }) => {
+    const file = files.get(code);
+    const full = (await english(page))[0].letter;
+    await pageAtRest(page);
+    await page.goto(`./?lang=${code}&kind=meteorite`);
+    await expect(page.locator("html")).toHaveAttribute("lang", file.language);
+    const bars = await barsOf(page);
+    // The texts are the language's own, where its file has one.
+    const texts = new Map(METEORITES.map((card) => [card.number, file.cards[card.id]?.meld ?? card.meld]));
+    expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(texts));
+    expect(onEmblem(bars)).toEqual([]);
+    expect(broken(bars)).toEqual([]);
+    expect(outOfPlace(bars)).toEqual([]);
+    expect(tooSmall(bars)).toEqual([]);
+    // No letter is larger than the English one, and a text made smaller is as large as its room allows.
+    expect(
+      said(
+        bars,
+        (bar) => bar.letter > full + NEAR / 10,
+        (bar) => `a letter of ${bar.letter.toFixed(2)}, larger than ${full.toFixed(2)}`
+      )
+    ).toEqual([]);
+    expect(spread(bars, full), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+    expectHealthyPage(page);
+  });
+
+// ---- "Show the English text"
+
+if (ships.languages.length)
+  test(`${ships.languages[0].code}: a text drawn smaller is the English one again, where and as large as English has it, once its card's note is asked for the English text`, async ({ page }) => {
+    const { code } = ships.languages[0];
+    const before = new Map((await english(page)).map((bar) => [bar.number, placeOf(bar)]));
+    await pageAtRest(page);
+    await page.goto(`./?lang=${code}&kind=meteorite`);
+    await expect(page.locator("html")).toHaveAttribute("lang", files.get(code).language);
+    const bars = await barsOf(page);
+    // The card whose text is drawn smallest.
+    const small = bars.reduce((least, bar) => (bar.letter < least.letter ? bar : least));
+    expect(small.letter, `the letter of ${small.number} ${small.name} in ${code}`).toBeLessThan(before.get(small.number).letter - NEAR);
+    const place = page.locator(".cards-container > .translation-noted").filter({ has: page.locator(".card-id", { hasText: small.number }) });
+    await place.locator(".translation-note-mark").click();
+    await place.locator(".translation-note-english").click();
+    await expect(place.locator(".meld")).toHaveAttribute("lang", "en");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".translation-note")).toHaveCount(0);
+    const after = (await barsOf(page)).find((bar) => bar.number === small.number);
+    expect(placeOf(after)).toEqual(before.get(small.number));
+    expectHealthyPage(page);
+  });
+
+// ---- Made-up texts, longer than any that ships
+
+// Words of no language, in the letters the shipped languages are written
+// in. (The made-up language of e2e/made-up-language.mjs writes wide
+// letters, which a browser stands upright in a text that runs up the bar.)
+const WORDS = "Zarvun $1 tel mirka dovash, prin ulket so brandovi (kem. $3) nolt varesh ti gundar, olmek ruvi spanthe del";
+/** A text of made-up words, `letters` long or a word longer. */
+const words = (letters) => {
+  const list = WORDS.split(" ");
+  let text = "";
+  for (let index = 0; text.length < letters - 1; index++) text += `${text ? " " : ""}${list[index % list.length]}`;
+  return `${text}.`;
+};
+// One text for each meteorite: from half as long as the longest shipped text to twice as long.
+const LADDER = new Map(METEORITES.map((card, index) => [card.id, words(Math.round(LONGEST * (0.5 + (1.5 * index) / (METEORITES.length - 1))))]));
+const madeUpFile = languageFile({ cards: Object.fromEntries([...LADDER].map(([id, meld]) => [id, { meld }])) });
+
+test("made-up texts up to twice as long as the longest that ships end under the emblem, on one line for as long as the smallest letter allows, also when the window changes its width", async ({ page }) => {
+  expect(Math.max(...[...LADDER.values()].map((text) => text.length))).toBeGreaterThanOrEqual(2 * LONGEST);
+  const full = (await english(page))[0].letter;
+  await pageAtRest(page);
+  await speak(page, { file: madeUpFile });
+  await page.goto(`./?lang=${CODE}&kind=meteorite`);
+  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+
+  // What holds of every text, however long, at every width.
+  const holds = async () => {
+    const bars = await barsOf(page);
+    expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(METEORITES.map((card) => [card.number, LADDER.get(card.id)])));
+    expect(onEmblem(bars)).toEqual([]);
+    expect(tooSmall(bars)).toEqual([]);
+    // A text on one line is in its place. One that is too long for one line
+    // in the smallest letter breaks into lines, as every text too long for
+    // the bar did before: in the smallest letter, and inside the card.
+    const one = bars.filter((bar) => bar.lines === 1);
+    const more = bars.filter((bar) => bar.lines !== 1);
+    expect(outOfPlace(one)).toEqual([]);
+    expect(
+      said(
+        more,
+        (bar) => bar.letter > SMALLEST + NEAR,
+        (bar) => `${bar.lines} lines in a letter of ${bar.letter.toFixed(2)}, which could be smaller`
+      )
+    ).toEqual([]);
+    expect(
+      said(
+        more,
+        (bar) => bar.left < bar.card.left || bar.right > bar.card.right || bar.top < bar.card.top || bar.bottom > bar.ability + NEAR,
+        () => "a line outside the card or under the ability's box"
+      )
+    ).toEqual([]);
+    expect(spread(bars, full), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+    return { bars, one, more };
+  };
+
+  // All three are there: a text in the full letter, one drawn smaller on its
+  // one line, and one too long for that.
+  const { one, more } = await holds();
+  expect(one.filter((bar) => Math.abs(bar.letter - full) <= NEAR / 10).length, "texts in the full letter").toBeGreaterThan(0);
+  expect(one.filter((bar) => bar.letter < full - NEAR && bar.text.length > LONGEST).length, "texts longer than any shipped one, drawn smaller on one line").toBeGreaterThan(0);
+  expect(more.length, "texts too long for one line in the smallest letter").toBeGreaterThan(0);
+
+  // A narrower window: the cards are of another width, and the texts are fitted to it.
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width: width > 1000 ? 1000 : 320, height });
+  await holds();
+  await page.setViewportSize({ width, height });
+  await holds();
+  await pageAtRest(page);
+
+  // The smallest letter is no smaller than the smallest of a card's text
+  // elsewhere: a mech's note and the note under its start.
+  expect(Math.min(...more.map((bar) => bar.letter))).toBeLessThan(SMALLEST + NEAR);
+  await page.goto("./?kind=mech");
+  await expect(shown(page).first()).toBeVisible();
+  await pageAtRest(page);
+  const notes = await page.locator(".cards-container .card").evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const style = getComputedStyle(card);
+      const width = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return [...card.querySelectorAll(".mech-note, .mech-start-note")].map((note) => (parseFloat(getComputedStyle(note).fontSize) / width) * 100);
+    })
+  );
+  expect(notes.length, "notes on the mechs").toBeGreaterThan(0);
+  expect(SMALLEST).toBeGreaterThanOrEqual(Math.min(...notes) - NEAR / 10);
+  expect(SMALLEST).toBeLessThanOrEqual(Math.max(...notes) + NEAR / 10);
+  expectHealthyPage(page);
+});
