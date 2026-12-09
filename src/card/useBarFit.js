@@ -30,7 +30,7 @@ import { useLayoutEffect, useRef } from "react";
 // What the fit writes on the element.
 const WRITTEN = ["--meld-fit", "--meld-over", "text-rendering", "white-space"];
 
-/** How long the text of `element` is as it is set now, along the bar. */
+/** How long the text of `element` is as it is drawn now, along the bar. */
 function lengthOf(element) {
   const text = document.createRange();
   text.selectNodeContents(element);
@@ -43,7 +43,8 @@ function lengthOf(element) {
  * its letters at parts of a pixel, and says by how much the text is longer
  * than its box (`--meld-over`). A text that has its room as it is gets none
  * of these, and one too long for the smallest size keeps the share and
- * breaks into lines.
+ * breaks into lines. Returns how long the text is drawn, or null for a text
+ * on more than one line.
  */
 export function fitToBar(element) {
   const style = element.style;
@@ -60,7 +61,7 @@ export function fitToBar(element) {
   if (!(room > 0 && full > room)) {
     // It has its room as it is.
     style.removeProperty("white-space");
-    return;
+    return full;
   }
   style.textRendering = "geometricPrecision";
   const length = lengthOf(element);
@@ -71,23 +72,29 @@ export function fitToBar(element) {
   // that needs less is broken into lines again, and drawn in that size.
   if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) {
     style.removeProperty("white-space");
-    return;
+    return null;
   }
   const over = Math.ceil((length - room - under) * 100) / 100;
   if (over > 0) style.setProperty("--meld-over", `${over}px`);
+  return length * fit;
 }
 
 /**
  * A ref for the element that holds the bar's text. While `on`, the text is
  * fitted when it is drawn, when `text` changes, when the card's column
- * changes its size and when a font has loaded.
+ * changes its size, and when fonts have loaded and the text is not as long
+ * as it was fitted.
  */
 export default function useBarFit(text, on) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const element = ref.current;
     if (!on || !element) return undefined;
-    const fit = () => fitToBar(element);
+    let alive = true;
+    let drawn = null;
+    const fit = () => {
+      drawn = fitToBar(element);
+    };
     fit();
     // The column, not the text's own box: the fit is not to bring itself
     // about.
@@ -103,11 +110,21 @@ export default function useBarFit(text, on) {
         : null;
     column?.observe(element.parentElement);
     // A font that arrives after the card is drawn makes the text longer or
-    // shorter than it was fitted.
-    document.fonts?.addEventListener?.("loadingdone", fit);
+    // shorter than it was fitted. The browser says that fonts have loaded
+    // by an event and by a promise; both are asked, because not every
+    // browser sends the event for a font of the stylesheet. A text that is
+    // as long as it was fitted is left alone, so the second of the two, and
+    // the promise of a page whose fonts were there, cost one look.
+    const letters = () => {
+      if (alive && (drawn === null || Math.abs(lengthOf(element) - drawn) > 0.05)) fit();
+    };
+    const fonts = document.fonts;
+    fonts?.addEventListener?.("loadingdone", letters);
+    fonts?.ready?.then(letters);
     return () => {
+      alive = false;
       column?.disconnect();
-      document.fonts?.removeEventListener?.("loadingdone", fit);
+      fonts?.removeEventListener?.("loadingdone", letters);
       for (const name of WRITTEN) element.style.removeProperty(name);
     };
   }, [text, on]);

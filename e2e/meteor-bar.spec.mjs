@@ -20,9 +20,10 @@
 // from e2e/languages.site.mjs, each with its own file. Two more cases have
 // texts in made-up words, from half as long as the longest text a language
 // ships to twice as long: one changes the window's width under them, one
-// holds the site's font back until the cards are drawn. Both ask for what a
-// page loaded as it then is draws. And one asks a card's note for the
-// English text, which is drawn as on the English page.
+// holds the site's font back until the cards are drawn, once as the browser
+// tells of the font by itself and once with its event kept from the page.
+// Both ask for what a page loaded as it then is draws. And one asks a
+// card's note for the English text, which is drawn as on the English page.
 //
 // What it does not see: the ink of a letter that reaches over its own box,
 // and a window of another size than those it opens.
@@ -425,43 +426,62 @@ test("made-up texts up to twice as long as the longest that ships end under the 
   expectHealthyPage(page);
 });
 
-test("made-up texts are fitted to the site's own letters when its font arrives after the cards are drawn", async ({ page }) => {
-  // The font's file can be held back.
-  let gate = Promise.resolve();
-  await page.route(/\.woff2?(\?|$)/, async (route) => {
-    await gate;
-    await route.fallback();
-  });
-  await speak(page, { file: madeUpFile });
-  const address = `./?lang=${CODE}&kind=meteorite`;
-  // As they are drawn when the font is there.
-  await page.goto(address);
-  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
-  const usual = (await ladderHolds(page)).bars;
-  await pageAtRest(page);
+// A browser tells that fonts have loaded by an event (`loadingdone`) and by
+// a promise (`document.fonts.ready`). Not every browser sends the event for
+// a font the stylesheet loads, so the case is run a second time with the
+// event kept from the page.
+for (const [told, where] of [
+  ["event", ""],
+  ["promise", ", also in a browser that sends no event for it"],
+])
+  test(`made-up texts are fitted to the site's own letters when its font arrives after the cards are drawn${where}`, async ({ page }) => {
+    if (told === "promise")
+      await page.addInitScript(() => {
+        const listen = document.fonts.addEventListener;
+        window.fontEventsKept = 0;
+        document.fonts.addEventListener = function kept(type, ...rest) {
+          if (type === "loadingdone") window.fontEventsKept += 1;
+          else listen.call(this, type, ...rest);
+        };
+      });
+    // The font's file can be held back.
+    let gate = Promise.resolve();
+    await page.route(/\.woff2?(\?|$)/, async (route) => {
+      await gate;
+      await route.fallback();
+    });
+    await speak(page, { file: madeUpFile });
+    const address = `./?lang=${CODE}&kind=meteorite`;
+    // As they are drawn when the font is there.
+    await page.goto(address);
+    await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+    const usual = (await ladderHolds(page)).bars;
+    await pageAtRest(page);
 
-  // Once more with the font held back: the cards are first drawn, and their
-  // texts fitted, in the browser's own letters. The page has not loaded
-  // while the font is on its way, so the visit is not waited for to its end.
-  let arrive;
-  gate = new Promise((resolve) => {
-    arrive = resolve;
-  });
-  await page.goto(address, { waitUntil: "domcontentloaded" });
-  await expect(page.locator("html")).toHaveAttribute("lang", CODE);
-  await expect(shown(page)).toHaveCount(METEORITES.length);
-  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loading");
-  // The control: a text of the browser's own letters is longer, so texts
-  // that are in the full letter with the font are drawn smaller without it.
-  const letters = () => shown(page).locator(".meld").evaluateAll((texts) => texts.map((text) => (parseFloat(getComputedStyle(text).fontSize) * text.getBoundingClientRect().height) / text.offsetHeight));
-  const meanwhile = await letters();
-  expect(meanwhile.length).toBe(usual.length);
+    // Once more with the font held back: the cards are first drawn, and their
+    // texts fitted, in the browser's own letters. The page has not loaded
+    // while the font is on its way, so the visit is not waited for to its end.
+    let arrive;
+    gate = new Promise((resolve) => {
+      arrive = resolve;
+    });
+    await page.goto(address, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("lang", CODE);
+    await expect(shown(page)).toHaveCount(METEORITES.length);
+    await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loading");
+    // The control: a text of the browser's own letters is longer, so texts
+    // that are in the full letter with the font are drawn smaller without it.
+    const letters = () => shown(page).locator(".meld").evaluateAll((texts) => texts.map((text) => (parseFloat(getComputedStyle(text).fontSize) * text.getBoundingClientRect().height) / text.offsetHeight));
+    const meanwhile = await letters();
+    expect(meanwhile.length).toBe(usual.length);
 
-  arrive();
-  const bars = (await ladderHolds(page)).bars;
-  expect(await page.evaluate(() => document.fonts.status)).toBe("loaded");
-  expect(drawnOtherwise(bars, usual)).toEqual([]);
-  const now = await letters();
-  expect(meanwhile.filter((letter, index) => letter < now[index] * 0.95).length, "texts that were drawn smaller before the font arrived").toBeGreaterThan(0);
-  expectHealthyPage(page);
-});
+    arrive();
+    const bars = (await ladderHolds(page)).bars;
+    expect(await page.evaluate(() => document.fonts.status)).toBe("loaded");
+    expect(drawnOtherwise(bars, usual)).toEqual([]);
+    const now = await letters();
+    expect(meanwhile.filter((letter, index) => letter < now[index] * 0.95).length, "texts that were drawn smaller before the font arrived").toBeGreaterThan(0);
+    // The control: the page did ask for the event that was kept from it.
+    if (told === "promise") expect(await page.evaluate(() => window.fontEventsKept), "listeners for the font's event that were kept from the page").toBeGreaterThan(0);
+    expectHealthyPage(page);
+  });
