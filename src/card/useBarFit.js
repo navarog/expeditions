@@ -29,26 +29,26 @@ import { useLayoutEffect, useRef } from "react";
 export function fitToBar(element) {
   const style = element.style;
   style.removeProperty("--meld-fit");
-  style.removeProperty("white-space");
+  // On one line, to see how long the text is in its full letter.
+  style.whiteSpace = "nowrap";
   const text = document.createRange();
   text.selectNodeContents(element);
   // The room is the box without its padding. (The box is drawn turned by
-  // half a turn, which leaves its size as it is.)
-  const box = element.getBoundingClientRect();
+  // half a turn, which leaves its size as it is.) The text runs along the
+  // box's height.
   const own = getComputedStyle(element);
-  const room = box.height - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom);
-  if (!(room > 0)) return;
-  // One box a line; the text runs along the box's height.
-  if (text.getClientRects().length === 1 && text.getBoundingClientRect().height <= room + 0.05) return;
-
-  // On one line, as long as it is in its full letter, and then as much
-  // smaller as makes it the room's length.
-  style.whiteSpace = "nowrap";
-  const fit = room / text.getBoundingClientRect().height;
-  style.setProperty("--meld-fit", fit.toFixed(5));
-  // The stylesheet draws nothing smaller than its smallest size. A text
-  // that needs less is broken into lines again, and drawn in that size.
-  if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) style.removeProperty("white-space");
+  const room = element.getBoundingClientRect().height - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom);
+  const length = text.getBoundingClientRect().height;
+  if (room > 0 && length > room) {
+    // As much smaller as makes it the room's length, and never a hair more than the room.
+    const fit = Math.floor((room / length) * 1e5) / 1e5;
+    style.setProperty("--meld-fit", String(fit));
+    // The stylesheet draws nothing smaller than its smallest size. A text
+    // that needs less is broken into lines again, and drawn in that size.
+    if (parseFloat(getComputedStyle(element).scale) <= fit + 0.0001) return;
+  }
+  // A text that has its room as it is, and one too long for one line.
+  style.removeProperty("white-space");
 }
 
 /**
