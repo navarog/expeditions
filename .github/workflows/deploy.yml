@@ -31,10 +31,10 @@ concurrency:
 # Expected since, and not measured on GitHub yet:
 #   build          about a minute and a half: everything else as above, with the upload
 #                  of the built site in the place of the browser's set-up
-#   browser-tests  about four and a half minutes for the slower shard (see the job)
+#   browser-tests  about four minutes for the slower shard (see the job)
 #   deploy         18s, as it took on 3 Dec 2026
-# so a push is expected to have its check about six minutes later, when no job has to
-# wait for a runner.
+# so a push is expected to have its check about five and a half minutes later, when no
+# job has to wait for a runner.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -92,10 +92,11 @@ jobs:
   # and so on.
   #
   # Two, the fewest with which the slower shard's job is expected to stay under six
-  # minutes. Timed on 9 Dec 2026 on another machine, which took 3m 51s over the tests the
-  # workflow's run of 8 Dec took 5m 15s over: the two shards took 1m 52s and 2m 35s, and
-  # the second 2m 0s when it was run again, two tests at a time as here. At the workflow's
-  # speed the slower one is expected to take about three and a half minutes, and its job
+  # minutes. Timed on 9 Dec 2026 on another machine, two tests at a time as here: the
+  # whole list took 4m 15s, and the two shards by themselves 1m 52s and 2m 35s, the second
+  # 2m 0s when it was run again. Of the time of all the tests in the whole run, the second
+  # shard's took 54 hundredths. The workflow's run of 8 Dec took 5m 15s over the list as
+  # it was then, so the second shard is expected to take about three minutes, and its job
   # about a minute more for its set-up, most of it npm ci.
   #
   # GitHub's machines differ, and every pull request adds tests. When a shard's job takes
@@ -103,7 +104,7 @@ jobs:
   browser-tests:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     # It runs the pull request's own tests, and only needs to read the repository.
     permissions:
       contents: read
