@@ -5,7 +5,8 @@
 // room. The English texts are as long as that strip at most. A longer text
 // in another language used to run on, up over the emblem, or to break into
 // a second line beside the bar; it is now drawn smaller by as much as it is
-// too long, on one line, and ends under the emblem. A text drawn smaller
+// too long, on one line, and ends under the emblem, no nearer to it than the
+// English texts end: the design leaves a gap there. A text drawn smaller
 // has its letters set at parts of a pixel: letters on whole pixels, as
 // Chrome sets them on Linux, stand at uneven gaps once the line is drawn
 // smaller. And no text reaches out of its own box, which a card's open note
@@ -49,6 +50,10 @@ const LONGEST = Math.max(...METEORITES.flatMap((card) => [card.meld, ...[...file
 const SMALLEST = 5;
 // How far two measures of one length may lie apart, in px and in hundredths of the card's width.
 const NEAR = 0.05;
+// How much nearer to the emblem than the highest English text another text
+// may end, in px. Its room ends where the longest English text does, a
+// little under or over, as the browser sets the English letters.
+const OVER_ENGLISH = 2;
 
 const shown = (page) => page.locator(".cards-container .card");
 
@@ -152,6 +157,15 @@ const onEmblem = (bars) =>
     bars,
     (bar) => bar.top < bar.emblem,
     (bar) => `${px(bar.emblem - bar.top)} above the emblem's lower edge`
+  );
+/** How far under the emblem's lower edge the highest of these texts ends, in px. */
+const gapOf = (bars) => Math.min(...bars.map((bar) => bar.top - bar.emblem));
+/** The cards whose text ends nearer to the emblem than the English texts do, which leave `gap` px under it. */
+const nearerThanEnglish = (bars, gap) =>
+  said(
+    bars,
+    (bar) => bar.top - bar.emblem < gap - OVER_ENGLISH,
+    (bar) => `ends ${px(bar.top - bar.emblem)} under the emblem's lower edge, the highest English text ${px(gap)}`
   );
 /** The cards whose text is not on one line. */
 const broken = (bars) =>
@@ -257,7 +271,8 @@ test("English: every meteorite's text is on one line in the strip of its bar, in
 for (const { code } of ships.languages)
   test(`${code}: no meteorite's text reaches the emblem of its bar, and each is on one line in the strip, in a letter no smaller than the smallest`, async ({ page }) => {
     const file = files.get(code);
-    const full = (await english(page))[0].letter;
+    const inEnglish = await english(page);
+    const full = inEnglish[0].letter;
     await pageAtRest(page);
     await page.goto(`./?lang=${code}&kind=meteorite`);
     await expect(page.locator("html")).toHaveAttribute("lang", file.language);
@@ -266,6 +281,7 @@ for (const { code } of ships.languages)
     const texts = new Map(METEORITES.map((card) => [card.number, file.cards[card.id]?.meld ?? card.meld]));
     expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(texts));
     expect(onEmblem(bars)).toEqual([]);
+    expect(nearerThanEnglish(bars, gapOf(inEnglish))).toEqual([]);
     expect(broken(bars)).toEqual([]);
     expect(outOfPlace(bars)).toEqual([]);
     expect(outOfBox(bars)).toEqual([]);
@@ -342,12 +358,14 @@ const madeUpFile = languageFile({ cards: Object.fromEntries([...LADDER].map(([id
 /**
  * What holds of every made-up text, however long, at every width. `full` is
  * the letter of an English text; without it, the largest letter on the page.
+ * `gap` is what the English texts leave under the emblem, where it was read.
  * Returns the texts on one line and those on more.
  */
-async function ladderHolds(page, full) {
+async function ladderHolds(page, full, gap) {
   const bars = await barsOf(page);
   expect(Object.fromEntries(bars.map((bar) => [bar.number, bar.text]))).toEqual(Object.fromEntries(METEORITES.map((card) => [card.number, LADDER.get(card.id)])));
   expect(onEmblem(bars)).toEqual([]);
+  if (gap !== undefined) expect(nearerThanEnglish(bars, gap)).toEqual([]);
   expect(tooSmall(bars)).toEqual([]);
   // A text on one line is in its place. One that is too long for one line
   // in the smallest letter breaks into lines, as every text too long for
@@ -378,12 +396,15 @@ async function ladderHolds(page, full) {
 
 test("made-up texts up to twice as long as the longest that ships end under the emblem, on one line for as long as the smallest letter allows, also when the window changes its width", async ({ page }) => {
   expect(Math.max(...[...LADDER.values()].map((text) => text.length))).toBeGreaterThanOrEqual(2 * LONGEST);
-  const full = (await english(page))[0].letter;
+  const inEnglish = await english(page);
+  const full = inEnglish[0].letter;
   await pageAtRest(page);
   await speak(page, { file: madeUpFile });
   await page.goto(`./?lang=${CODE}&kind=meteorite`);
   await expect(page.locator("html")).toHaveAttribute("lang", CODE);
-  const holds = () => ladderHolds(page, full);
+  // The gap is a length of its own on a card of any width, so the English
+  // texts of the window's first width say it for the narrower one too.
+  const holds = () => ladderHolds(page, full, gapOf(inEnglish));
 
   // All three are there: a text in the full letter, one drawn smaller on its
   // one line, and one too long for that.
