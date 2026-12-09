@@ -162,6 +162,20 @@ takes a click on itself and no further.
 three React repos and pinned by the data test; `e2e/count-chips.site.mjs`
 holds what differs between them.
 
+`e2e/search-label.spec.mjs` checks that the label of the empty search field
+is whole, in English and in every language the site ships, from 320 px wide
+to a desk: under 600 px the field has the first line of the panel's header
+to itself and the chips stand under it, and under 360 px the label is drawn
+in 16 px letters (`src/search/Search.css`), where beside the chips the field
+was shorter than its label, which then ended in "…".
+From 700 px the panel is no narrower than 630 px, which leaves the field its
+full 270 px beside the chips; the longest label, German, is 268 px wide.
+`e2e/search-label-moving.spec.mjs` holds the label at moments of its way up
+and down, under 360 px: it is whole at each, and its letters go one way.
+`e2e/search-label.spec.mjs`, `src/footer/Footer.jsx` and `src/footer/Footer.css`
+are the same in the three React repos; `test/shared-files.test.mjs` pins their
+checksums.
+
 `test/typo-search.test.mjs` checks the name suggestions (`src/suggest/`):
 when a search finds nothing, the closest names are shown under a note that
 says they are a guess. It runs the site's own text search over the typo set
@@ -197,6 +211,19 @@ read (`oklch()`, for one). `e2e/contrast.mjs` does the reading, and
 `e2e/contrast.spec.mjs` holds it against colours whose contrast is known;
 both are the same in the three React repos and pinned by
 `test/readable-text.test.mjs`.
+
+`e2e/expansion-icon.spec.mjs` checks the expansion's icon on the cards: in
+English and in every language of `e2e/languages.site.mjs`, each card and
+mech mat of an expansion has its icon inside its own card, a pixel or more
+from the card's other symbols and from every line of its texts.
+The icon stands at the card's right edge, under the type symbol
+(`.expansion-icon` in `src/card/Card.css`).
+
+`e2e/ability-coin.spec.mjs` checks the end of an item's ability against the coin that lies on the lower right corner of its box: in English and in every language of `e2e/languages.site.mjs`, no line and no symbol of the ability is under the coin or its number, outside its box or the card, or on another part of the card.
+The text ends with room for the coin, and where the room does not fit behind the last word, the word goes to a new line with it (`.coin-room` and `.keeps-next` in `src/card/Card.css`, `src/card/lastWord.mjs`).
+
+`e2e/card-number.spec.mjs` checks the number of an item, a quest and a meteorite against the round emblem it is printed on: in English and in every language of `e2e/languages.site.mjs`, the emblem stands on the lower edge of its row and the number on the emblem's lower rim, also where the ability's box is higher than the emblem.
+The emblem of a card with a number stays at that edge whatever the box's height (`.worker:has(+ .card-id)` in `src/card/Card.css`); the check reads the layout, not what is drawn behind the digits.
 
 **Visual comparison** of two builds, for example `master` and your branch.
 It takes the same screenshots of both, then writes
@@ -284,12 +311,61 @@ address is set, so it never says that page views are counted while none is.
 
 ## Languages
 
-The site is in English and ships no other language. What is here is all a
-second language needs but the language itself: the lookup, the files, a
-control to pick a language, a choice that is kept, the browser's language on
-a first visit, and a note on a card that says which of its texts are not the
-printed edition's. While the site has one language none of that shows: a
-visitor sees no difference, nothing new is asked for and nothing is kept.
+The site is in English and can be shown in three more languages:
+
+| Language | In English | Code | State | Card texts left in English |
+| --- | --- | --- | --- | --- |
+| Deutsch | German | `de` | shipped | 1 of 171 |
+| español | Spanish | `es` | shipped | 0 of 171 |
+| italiano | Italian | `it` | shipped | 0 of 171 |
+
+**Each is a machine translation that no person has read.** A script checked
+every text and a language model read it. The game's terms in each language
+are a model's proposal, not the publisher's, and no text of a printed
+edition is in any file. A text may be wrong; when in doubt, the English text
+counts.
+
+**The two states.** A language is `shipped` while its file leaves at most 2
+in 100 of the card texts in English, and `listed` over that. The count is of
+the card texts that have a word, each English text once however many cards
+have it. A name is not counted (names stay English on this site), and
+neither is a text of symbols only. A shipped language is in the picker and
+is offered in one line to a browser that asks for it. A listed one is in the
+picker with the tag "partly translated" and is neither shown nor offered.
+`test/language-files.test.mjs` counts each file, and holds the list and the
+table above against the count.
+
+**What a visitor sees.** Every visitor, one who reads English too, sees the
+picker's button at the far end of the row under the search panel. Each load
+asks for two things more than the English-only site did: the list
+(`i18n/languages.js`) and the small part of the site's script that fetches
+it. No language's file is asked for until its language is shown. No language
+is shown by itself: a browser that asks for one of the three gets the
+English page with one line that offers the language, in the language's own
+words, and one button. A press on it, a pick in the picker or an address
+that names the language (`?lang=de`) shows the page in it. The names of
+cards and mechs stay English, and so do two sentences of the interface: that
+the site is not an official app, and whose the game is. One more is English
+for now, the footer's sentence on what is kept for a language (see "What is
+kept"): it was written after the files were made, and no file has it yet
+(`NOT_YET` in `test/language-files.test.mjs`). A card text that a file lacks
+is shown in English, as the English page draws it and with no mark to see
+(see "A text left in English").
+
+**The files are made outside this repository**, by the tools that
+translate, each with its entry of the list, and are not edited by hand: a
+file is replaced whole, and so is the list. A correction comes through the
+form (see "A better translation"), not as an edit of a file here.
+`test/language-files.sha256` holds the SHA-256 of every file under
+`public/i18n/`, and `test/language-sums.test.mjs` fails on a file that was
+changed, is gone or is not in that list, with a message that says where a
+correction goes. After the files were made again, a maintainer runs
+`node scripts/language-sums.mjs`, which writes the list anew (with `--check`
+it only compares), and commits the list with the files.
+
+The rest of this section says how it works: the lookup, the files, the
+picker, what is kept, a first visit, the note on a card that says which of
+its texts are not the printed edition's, and the address.
 
 **The lookup.** Every text of the interface goes through
 `src/i18n/i18n.mjs`, which has no dependency. English is what the code
@@ -345,8 +421,8 @@ expansion. Their `alt` texts are looked up.
 
 **A language is a file**, `public/i18n/<code>.js`, named in the list
 `public/i18n/languages.js`. The browser fetches them with its own
-`import()`, and only when an address asks for a language other than
-English, so the English site loads nothing more. A file looks like this:
+`import()`: the list on every load, and a language's file only when the
+page is shown in that language. A file looks like this:
 
 ```js
 // public/i18n/languages.js
@@ -355,6 +431,7 @@ export default [
     code: "de",
     name: "Deutsch", // in the language itself
     english: "German",
+    rulings: false, // this site has no rulings, so no language has a rulings file
     state: "shipped", // "listed" for a language that is only partly there
     edition: "…", // the printed edition its texts are from, where there is one
     // read: "…",  who read a sample of it and when, where somebody has
@@ -383,6 +460,7 @@ from the texts shown, so a search finds what is on screen.
 **Where English was read as a pattern**, the pattern is now the language's:
 
 - A meteorite's ability is broken into lines where the language ends a sentence, its `sentenceEnd` (`renderImagesInText()` in `src/card/Card.jsx`).
+- The text up a meteorite's bar has the strip under the emblem for its room, which is about as long as the longest English text. A longer text is drawn smaller by as much as it is too long, on one line, and never in a letter smaller than a mech's notes (`src/card/useBarFit.js`, `.meld-fit` in `src/card/Card.css`); English is drawn as it was, and `e2e/meteor-bar.spec.mjs` holds every language of the list and made-up texts twice as long.
 - A search that finds nothing offers the closest names also for a text in a
   script without capitals (`src/suggest/suggest.mjs`).
 - The count chips beside the search field (`src/kinds/`) put their
@@ -399,16 +477,21 @@ from the texts shown, so a search finds what is on screen.
   The word on the mechs' chip takes the form the language has for its
   count as well.
 
-**Adding a language** takes three things: its file in
-`public/i18n/`; its entry in `public/i18n/languages.js`; and, for the first
-language only, the line `<meta name="site-languages" content="on" />` in
-`public/index.html`. That line is the switch. Without it the site is English
-to everybody but an address that names a language of the list: the list is
-not asked for otherwise, no picker is drawn, the browser's languages are not
-looked at, and nothing is kept or read for a language (`MORE` in
-`src/i18n/visitor.js`). `test/languages.test.mjs` holds that the site ships
-with an empty list and without the line, so both change in the commit that
-adds the first language.
+**Adding a language** takes its file in `public/i18n/` and its entry in
+`public/i18n/languages.js`, both as they were made together, and its line in
+`e2e/languages.site.mjs`, which says what the site ships: each language's
+code, its state and whether it has a rulings file. The list and that file
+are written by one script from the entries, not typed.
+`test/languages.test.mjs` holds the list against that file, and the folder
+against the list: a file for each language and no other.
+
+The page says that the site has languages with the line
+`<meta name="site-languages" content="on" />` in `public/index.html`. That
+line is the switch. Without it the site is English to everybody but an
+address that names a language of the list: the list is not asked for
+otherwise, no picker is drawn, the browser's languages are not looked at,
+and nothing is kept or read for a language (`MORE` in
+`src/i18n/visitor.js`).
 
 **The picker** (`src/i18n/LanguagePicker.jsx`) is a button at the far end
 of the row under the search panel, also where that row wraps: a globe and
@@ -439,6 +522,22 @@ comes; the address then goes plain again. A language the site showed by
 itself is not a choice and is not kept, and neither is one that a link
 names. No cookie is written (`src/i18n/visitor.js`).
 
+The footer says it to the visitor in one sentence, after the notice and
+before the link to the settings, on a site whose page says that it has
+languages: "A language you choose is kept nowhere but in this browser, and
+the site sends it to no one else. Clearing this site's data in the browser
+removes what was kept." It holds in each case above: with the one name in
+`localStorage`, with the pick in the address before an answer, and in a
+browser that refuses to keep anything, where a choice lasts for the page
+view. The site has no code that takes the name out again; the browser's own
+clearing of the site's data does. Two things the sentence does not speak of:
+the page asks the site's own host for the file of the language it shows, as
+it asks for every other part of the page, and "Suggest a better translation"
+opens GitHub's form with the language in its address, at the visitor's own
+press. A change of what is kept or sent for a language is a change of this
+sentence, and the reverse; `e2e/footer.spec.mjs` holds its place and each of
+its three statements.
+
 **A first visit.** Without a choice the site looks at the browser's
 languages (`navigator.languages`), in the browser's order
 (`src/i18n/languages.mjs`). A language that a printed edition or a reader
@@ -447,8 +546,10 @@ line under the search panel, in that language: "Shown in Deutsch, the
 language of your browser.", with the buttons "English" and "Keep Deutsch".
 Any other shipped language is offered in one line while the page stays
 English, in the language's own words where the list has the sentence
-(`offer`), with one button. A language that is only listed is neither shown
-nor offered. The line goes when a choice is made. A browser that asks for
+(`offer`), with one button. No language of this site has an `edition` or a
+`read`, so each of them is offered and none is shown by itself. A language
+that is only listed is neither shown nor offered. The line goes when a
+choice is made. A browser that asks for
 English sees none, and neither does an address that names a language
 (`src/i18n/FirstVisit.jsx`).
 
@@ -459,6 +560,12 @@ translated, and `c: { name: "Wikidata" }` credits a text to somebody:
 wording. A text with neither is the printed edition's. The texts are
 a card's `name` and `ability` (the note calls them "Name" and "Ability"), and a meteorite's `meld`, a mech's `note` and an item's `benefit` ("Card text"). `machine: true` at the top of the file says that the interface's
 texts are a machine's.
+
+In the three languages of this site every text a file gives a card is a
+machine's and is named in the card's `m`, no file gives a name, and no text
+has a credit. So every card with a text in the language has the ⓘ, and no
+box says that the other texts are from the printed edition
+(`test/language-files.test.mjs`).
 
 A card with at least one text that is not the printed edition's gets one ⓘ
 (`src/i18n/TranslationNote.jsx`), in a strip of room under the card, at its
@@ -478,6 +585,22 @@ the English text" puts those texts, and no others, into English, marked
 is no room below, else at its right or its left. On a window with room on no
 side it lies over a part of its own card. On a phone a card of this site fills most of the window, so there the
 box often does, and follows its card when the page is scrolled.
+
+**A text left in English.** A text of a card that the language's file does
+not carry is the English one. The page draws it as the English page does and
+says on its element that it is English, with `lang="en"` and `dir="ltr"`: a
+screen reader reads it as English, and a language written from right to left
+does not turn it. A meteorite's ability is then cut where English ends a
+sentence, and the symbols of any such text are named in English. The
+catalogue tells it once, when it lays the language over the English card
+(`leftInEnglish` in `src/i18n/provenance.mjs`), and `textMarks` and
+`lookupFor` hand it to the card. Such a text has no note and no mark of one:
+the note names translations, and this is none. Three things are as they
+were: a text of symbols only, which is no language's; a name, which stays
+English with nothing said of it (`NAMES` in `src/search/catalogue.js`); and
+every element of the English page. `test/translation-note.test.mjs` holds
+the rule, and `e2e/i18n.spec.mjs` draws a meteorite's ability with and
+without the language's text.
 
 In a language that has machine translation the footer says the rule in one
 sentence, "Card names and texts come from the printed edition where one
@@ -565,19 +688,40 @@ stands where it stood without one, the keyboard, a finger, what a screen
 reader is told, and that the button fills the form and no element holds its
 address. Both browser files hold Google's tag to learning nothing of the
 language, with a stand-in that reports all it is sent, and the first holds
-the count without cookies to the same. These tests need more than English,
-so they run with made-up
+the count without cookies to the same. These tests need every case of a
+language (one that is shown by itself, one that is only listed, one with
+printed texts, one with a credit), and the site's own languages are not all
+of them, so they run with made-up
 languages that live in the tests: `e2e/made-up-language.mjs` answers the
-browser's requests for them and writes the switch line into the page it
-serves. Nothing of them is in `public/`, and a test of each kind holds that
-no made-up language can be reached on the build as it ships. The four files
-are the same in wyrmsearch, finsearch and expeditions;
-`e2e/translation-note.site.mjs` holds what differs.
+browser's requests for them, and writes the switch line into the page it
+serves or takes it out. Nothing of them is in `public/`, and a test of each
+kind holds that no made-up language can be reached on the build as it ships.
+The four files are the same in wyrmsearch, finsearch and expeditions;
+`e2e/translation-note.site.mjs` holds what differs, and
+`e2e/languages.site.mjs` what the site ships.
 
-**Not here yet:** a language; a mark on a text that is still English (a text
-a language's file lacks is shown in English, unmarked); and the layout for a
-language written from right to left (`dir` is set on `<html>`, and `ltr` on
-a text that is shown in English on purpose; nothing more).
+The site's own languages have two files of tests, which are this site's
+alone. `test/language-files.test.mjs` holds each language's file: that it is
+one default export and says its language, that it gives the interface only
+texts the code asks for, that every text it gives a card is the site's
+card's and is named in the card's `m`, what its entry says, and its state by
+the count. It does not judge a wording. `e2e/languages.spec.mjs` opens the
+build as it ships: a browser that asks for English gets no line and asks for
+no language's file; German goes the whole way on a first visit, at 1280x800,
+1000x800 and 390x844 (the line with the list's sentence, a press, a card's
+text, the box under its ⓘ, the footer's sentence, the address that names
+it); every other language is offered, shown and read once. The site has no
+listed language of its own: that case is held by the made-up languages
+("a browser that asks for a language that is only partly there sees English
+and no line" in `e2e/language-choice.spec.mjs`, with the tag in the picker's
+panel) and by the count's own test, which takes texts out of a file until it
+is over the line.
+
+**Not here yet:** a mark to see on a text that is still English (a text a
+language's file lacks says that it is English to a screen reader, and shows
+nothing to the eye); and the layout for a language written from right to
+left (`dir` is set on `<html>`, and `ltr` on a text that is shown in English,
+on purpose or because the file lacks it; nothing more).
 
 ## Learn More
 
@@ -614,7 +758,15 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/t
 A short row of links above the cards and the footer after the last card link
 the other card searches. The footer also says that this is not an official
 Stonemaier Games app, in the words of Wingsearch's footer; nothing above the
-cards says it (`e2e/footer.spec.mjs` checks both).
+cards says it (`e2e/footer.spec.mjs` checks both). A link of the row above
+the cards stays whole where the row wraps (`.page-bar .site-note a` in
+`src/App.css`): a link broken in two is not what lies at the middle of its
+own box, so a press there misses it. The same test file reads every link's
+box from 320 px wide to a desk, on a first visit, in English and in the
+tests' made-up language.
+A link to a sister site in the footer and a link of the footer's last line
+stay whole in the same way, each as a box of its own
+(`src/footer/Footer.css`); the same test file reads them, under a short list.
 `src/footer/sites.json` lists the four card searches (Wingspan, Wyrmspan,
 Finspan, Expeditions) with their addresses. The same file is in the
 wyrmsearch, finsearch and expeditions repos, and `test/footer.test.mjs`, also
@@ -626,7 +778,7 @@ three repos.
 
 The source code of this site is released under the [MIT licence](LICENSE).
 
-Expeditions, its card text, card names, icons and artwork belong to Stonemaier Games and are not covered by the MIT licence. In this repository that means the card data (`src/assets/cards.json` and `scripts/cards.xlsx`), the mech data (`src/assets/mechs.json`), the images in `src/assets/` and the PNG masters of the icons in `scripts/icons/`, and the icons and link-preview image in `public/`, which `scripts/make-icons.mjs` makes from those images and from a screenshot of the site. This is an unofficial fan project. Stonemaier Games publishes its fan-content rules on its [Wingspan Fan Creations page](https://stonemaiergames.com/games/wingspan/wingspan-fan-creations/). This is not an official Stonemaier product.
+Expeditions, its card text, card names, icons and artwork belong to Stonemaier Games and are not covered by the MIT licence. In this repository that means the card data (`src/assets/cards.json` and `scripts/cards.xlsx`), the mech data (`src/assets/mechs.json`), the images in `src/assets/` and the PNG masters of the icons in `scripts/icons/`, and the icons and link-preview image in `public/`, which `scripts/make-icons.mjs` makes from those images and from a screenshot of the site. It also means the card texts in the language files (`public/i18n/de.js`, `public/i18n/es.js` and `public/i18n/it.js`): each of those files holds the site's own interface texts and Stonemaier Games' card texts, both in a machine translation that no person has read, and the wording is a machine's, not Stonemaier Games'. This is an unofficial fan project. Stonemaier Games publishes its fan-content rules on its [Wingspan Fan Creations page](https://stonemaiergames.com/games/wingspan/wingspan-fan-creations/). This is not an official Stonemaier product.
 
 The mech data comes from the rulebooks Stonemaier Games publishes for download on its [Expeditions rules page](https://stonemaiergames.com/games/expeditions/rules-faq/): the mech mats on page 1 of the Expeditions rulebook, and the mech cards with their starting power and guile on pages 4 and 7 of the Gears of Corruption rulebook.
 

@@ -1,4 +1,8 @@
 .card {
+  /* What is placed on a card is placed against the card: a container
+     (container-type, below) is not by itself the box that a placed part
+     counts its top, right, bottom and left from. */
+  position: relative;
   width: 100%;
   background-image: url(../assets/card-background.jpg);
   background-repeat: no-repeat;
@@ -73,10 +77,17 @@
   text-align: center;
 }
 
+/* The expansion's icon stands at the card's right edge, under the type
+   symbol: the one place that is free on every card and mech mat of the
+   expansion, however long its texts are in a language. The tallest type
+   symbol, the team's, ends 28.4cqw under the card's inner edge, and the
+   middle of its number's disc is 8.2cqw from the right one; the icon, 10cqw
+   wide, has its middle under that. e2e/expansion-icon.spec.mjs holds it on
+   its own card and clear of the symbols and texts. */
 .expansion-icon {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  top: 30cqw;
+  right: 3.2cqw;
   height: 10cqw;
 }
 
@@ -114,6 +125,20 @@
   width: 100%;
   z-index: 1;
   margin: auto;
+}
+
+/* A card that prints a number (an item, a quest, a meteorite) prints it on
+   the lower rim of its emblem. The number hangs from the lower edge of the
+   row (.card-id, below), and beside a low box, of three lines or fewer, the
+   emblem ends at that edge. In the middle of a higher box it ended above
+   the edge, by half of what the box was higher, and the digits stood under
+   the emblem: on the card's picture and on the ability's light box and its
+   white border. So an emblem that has a number stands on the row's lower
+   edge, whatever the box's height. A starting card has no number: its
+   emblem stays in the middle of its row. e2e/card-number.spec.mjs holds
+   it. */
+.worker:has(+ .card-id) {
+  margin-bottom: 0;
 }
 
 .condition {
@@ -162,6 +187,44 @@
   bottom: -0.5em;
 }
 
+/* The coin lies on the lower right corner of an item's ability, and a last
+   line that reached the box's right end ran under it. The text now ends
+   with room for the coin (.coin-room, the last thing in the ability): a box
+   with nothing to see in it, as wide as the coin reaches into the text's
+   lines. That is 8.62cqw, the coin's picture (10cqw) less the 0.2em of it
+   that stand out of the row; a pixel, the line round the coin less the
+   box's own; and 0.1em of air.
+   The room holds a word joiner (U+2060), so no line breaks between the
+   text's last letter and the room: where the two do not fit behind the
+   words before them, the last word begins a new line and takes the room
+   along. So the room never stands on a line by itself.
+   A browser may break a line behind a picture whatever is written there. A
+   symbol of the last word that has a mark or the text's end behind it is
+   therefore in a box that does not wrap, with a joiner of its own
+   (.keeps-next; src/card/lastWord.mjs says which symbols): a full stop
+   never begins a line without its symbol. The letters are in no box of
+   their own: Chromium draws letters in a box inside the text a pixel
+   higher or lower than beside it, at some places of a page.
+   A joiner is not to be read out: each has an empty text for assistive
+   technology (the part behind the slash), which is otherwise handed every
+   joiner as a text of its own. A browser that does not know that form
+   keeps the line before it.
+   e2e/ability-coin.spec.mjs holds all of it. */
+.coin-room {
+  padding-left: 9.31cqw;
+  margin-left: 1px;
+}
+
+.keeps-next {
+  white-space: nowrap;
+}
+
+.coin-room::before,
+.keeps-next::after {
+  content: "\2060";
+  content: "\2060" / "";
+}
+
 .coin-icon {
   height: 10cqw;
   border: 1px solid white;
@@ -184,6 +247,44 @@
   margin-left: auto;
   margin-right: calc(11% - 10px);
   font-size: 7cqw;
+}
+
+/* In a language other than English the bar's text has the strip under the
+   emblem for its room, and ends 20cqw under the top of its column. (The
+   padding is at the box's upper end: the box is drawn turned by half a
+   turn.) The flame's lowest purple is 19.95cqw under the top of the bar's
+   picture (row 146 of its 804, the picture 25cqw wide), and the picture
+   stands 0.5em higher than the column: so the room ends 0.5em under the
+   flame on a card of any width, about where the longest English text ends
+   (a little under or over its end, as the browser sets the letters at the
+   card's width).
+   A text too long for the room is drawn smaller by as much as it is too
+   long (useBarFit.js sets --meld-fit, the share of the full size), and
+   never smaller than 5cqw of the letter's 7: the smallest letters of a
+   card's text are the mech's note, 0.8em of 6.2cqw, and the note under a
+   mech's start, 5cqw. The point the box is turned and made smaller about
+   keeps the text's first letter at the bar's foot and the line in the
+   middle of the strip, where they are at full size.
+   Where a long ability leaves the column less than the box's height the
+   box is as high as the column, so the text begins above the ability's box
+   (in German on Mindstone). A text kept on one line would hold the box at
+   its full height, the text's first letter under the ability's box: the
+   least height says that the box gives way as it does in English.
+   A text drawn at less than about four fifths of its size is longer, before
+   it is made smaller, than the box is high. The box is then made longer at
+   its far end by what the text reaches out of it (--meld-over, from
+   useBarFit.js) and takes no more room for it, so its room and the place of
+   its first letter stay as they are and the box, as it is drawn, is the
+   room. A card's open note tints the box: so it tints the text to its end. */
+.meld-fit {
+  box-sizing: border-box;
+  min-height: 0;
+  height: calc(103cqw + var(--meld-over, 0px));
+  margin-bottom: calc(-1 * var(--meld-over, 0px));
+  padding-bottom: calc(20cqw + var(--meld-over, 0px));
+  --meld-drawn: max(calc(5 / 7), var(--meld-fit, 1));
+  scale: var(--meld-drawn);
+  transform-origin: 50% calc((100% - var(--meld-over, 0px)) / (1 + var(--meld-drawn)));
 }
 
 .quest-icons {

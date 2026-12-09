@@ -28,14 +28,21 @@ const textsOf = (card) => (card.type === "item" ? [...TEXTS, "benefit"] : TEXTS)
 const CARD_TEXTS = { name: "name", ability: "ability", meld: "text", note: "text" };
 const ITEM_TEXTS = { name: "name", ability: "ability", benefit: "text" };
 
+// A name stays English on this site, and nothing says of a name that it is
+// English. Any other text a language does not carry is another matter: the
+// page draws it as the English page does and says that it is English
+// (src/i18n/provenance.mjs).
+const NAMES = ["name"];
+
 // The card in a language, with what the language says of where its texts
-// came from kept for the note.
+// came from kept for the note, and which of them it left in English.
 const withItsNote = (card, over) =>
   withNote(card, layOver(card, over, textsOf(card)), over, {
     kinds: card.type === "item" ? ITEM_TEXTS : CARD_TEXTS,
     text: (entry, key) => entry[key],
     title: card.name,
     lay: (rest) => layOver(card, rest, textsOf(card)),
+    names: NAMES,
   });
 
 const made = new WeakMap();

@@ -82,6 +82,14 @@ input::placeholder {
     margin-bottom: 20px;
 }
 
+/* A link to a sister site stays whole where the row wraps. With the
+   language picker at the row's end a phone has no room for the three links
+   on one line, and a link broken in two is no longer what lies at its own
+   middle. */
+.page-bar .site-note a {
+    white-space: nowrap;
+}
+
 /* Line the note and the footer up with the card grid's own padding. */
 .App .page-edge {
     padding: 0 30px;

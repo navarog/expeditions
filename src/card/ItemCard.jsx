@@ -1,8 +1,14 @@
 import { renderImagesInText } from "./Card.jsx";
 import { lookupFor, textMarks } from "../i18n/provenance.mjs";
 import { expansionName, typeName } from "./words";
+import { keptWithNext } from "./lastWord.mjs";
 
 const ItemCard = ({ data, t }) => {
+  // The coin lies on the lower right corner of the ability's box: the text
+  // ends with room for it, and a symbol of its last word stays on the line
+  // of the mark behind it (src/card/lastWord.mjs).
+  const ability = renderImagesInText(data.ability, lookupFor(data, "ability", t)) || [];
+  const kept = keptWithNext(ability);
   return (
     <div className="card">
       {/* The name and the texts carry what the card's note about its
@@ -39,7 +45,12 @@ const ItemCard = ({ data, t }) => {
         />
         <div className="card-id">{data.number}</div>
         <div className="ability" {...textMarks(data, "ability")}>
-          <div>{renderImagesInText(data.ability, lookupFor(data, "ability", t))}</div>
+          <div>
+            {ability.map((piece, at) =>
+              kept.has(at) ? <span className="keeps-next" key={at}>{piece}</span> : piece
+            )}
+            <span className="coin-room" />
+          </div>
         </div>
         <div className="coin-wrapper">
           <img
