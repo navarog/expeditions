@@ -5,7 +5,10 @@
 // room. The English texts are as long as that strip at most. A longer text
 // in another language used to run on, up over the emblem, or to break into
 // a second line beside the bar; it is now drawn smaller by as much as it is
-// too long, on one line, and ends under the emblem.
+// too long, on one line, and ends under the emblem. A text drawn smaller
+// has its letters set at parts of a pixel: letters on whole pixels, as
+// Chrome sets them on Linux, stand at uneven gaps once the line is drawn
+// smaller.
 //
 // Held here at 1280x800 and 390x844, by the layout: the boxes the browser
 // gives the text's lines, turned and made smaller as they are drawn,
@@ -93,6 +96,19 @@ async function barsOf(page) {
       const width = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       // The letter as drawn: the size the text is set in, times the share of its own size the text's box is drawn in.
       const letter = (parseFloat(getComputedStyle(text).fontSize) * text.getBoundingClientRect().height) / text.offsetHeight;
+      // How long each letter is before the line is made smaller, along the bar.
+      const share = parseFloat(getComputedStyle(text).scale) || 1;
+      const letters = [...text.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .flatMap((node) =>
+          [...Array(node.length).keys()].map((index) => {
+            const one = document.createRange();
+            one.setStart(node, index);
+            one.setEnd(node, index + 1);
+            return one.getBoundingClientRect().height / share;
+          })
+        )
+        .filter((length) => length > 0);
       return {
         number: card.querySelector(".card-id").textContent.trim(),
         name: card.querySelector(".name").textContent.trim(),
@@ -110,6 +126,8 @@ async function barsOf(page) {
         ability: card.querySelector(".ability").getBoundingClientRect().top,
         card: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
         letter: (letter / width) * 100,
+        // The share of its letters that are a whole number of px long.
+        whole: letters.filter((length) => Math.abs(length - Math.round(length)) < 0.005).length / letters.length,
       };
     });
   });
@@ -160,6 +178,13 @@ const tooSmall = (bars) =>
     bars,
     (bar) => bar.letter < SMALLEST - NEAR,
     (bar) => `a letter of ${bar.letter.toFixed(2)} hundredths of the card's width`
+  );
+/** The cards whose text is drawn smaller than `full` with its letters set on whole pixels. */
+const onWholePixels = (bars, full) =>
+  said(
+    bars,
+    (bar) => bar.letter < full - NEAR && bar.whole > 0.5,
+    (bar) => `drawn at ${bar.letter.toFixed(2)} of ${full.toFixed(2)}, and ${Math.round(bar.whole * 100)} in 100 of its letters are a whole number of px long before that`
   );
 /** Of the cards whose text is drawn smaller on one line: how far apart their upper ends lie under the emblem, in px. A text made smaller fills its room, so they end at one height. */
 const spread = (bars, full) => {
@@ -243,6 +268,7 @@ for (const { code } of ships.languages)
       )
     ).toEqual([]);
     expect(spread(bars, full), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+    expect(onWholePixels(bars, full)).toEqual([]);
     expectHealthyPage(page);
   });
 
@@ -322,7 +348,9 @@ async function ladderHolds(page, full) {
       () => "a line outside the card or under the ability's box"
     )
   ).toEqual([]);
-  expect(spread(bars, full ?? Math.max(...bars.map((bar) => bar.letter))), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+  const largest = full ?? Math.max(...bars.map((bar) => bar.letter));
+  expect(spread(bars, largest), "px between the upper ends of the texts that are drawn smaller").toBeLessThan(0.5);
+  expect(onWholePixels(bars, largest)).toEqual([]);
   return { bars, one, more };
 }
 

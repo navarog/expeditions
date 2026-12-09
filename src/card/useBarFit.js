@@ -12,6 +12,12 @@
 // does not make a text shorter by as much as its letter is made smaller,
 // and a line drawn smaller is shorter by exactly that much.
 //
+// A text that is drawn smaller is also set with its letters at parts of a
+// pixel (`text-rendering: geometricPrecision`). Where the browser sets
+// letters on whole pixels, the gaps between them are uneven once the line
+// is drawn smaller; a text that has its room is left as the browser sets
+// it, and so is every English one.
+//
 // The stylesheet has the smallest size a text is drawn in. A text too long
 // even for that is left to break into lines, as every text too long for
 // the bar did before, and is drawn in that smallest size: it ends under the
@@ -21,35 +27,47 @@
 // holds one gets neither the room's end nor this fit (MeteoriteCard.jsx).
 import { useLayoutEffect, useRef } from "react";
 
+// What the fit writes on the element.
+const WRITTEN = ["--meld-fit", "text-rendering", "white-space"];
+
+/** How long the text of `element` is as it is set now, along the bar. */
+function lengthOf(element) {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().height;
+}
+
 /**
  * Fits the text of `element` (a `.meld-fit`) to its room: sets `--meld-fit`,
- * the share of its full size the line is drawn in, and keeps it on one line.
- * A text that has its room as it is gets neither, and one too long for the
- * smallest size keeps the share and breaks into lines.
+ * the share of its full size the line is drawn in, and keeps it on one line
+ * with its letters at parts of a pixel. A text that has its room as it is
+ * gets none of these, and one too long for the smallest size keeps the share
+ * and breaks into lines.
  */
 export function fitToBar(element) {
   const style = element.style;
-  style.removeProperty("--meld-fit");
+  for (const name of WRITTEN) style.removeProperty(name);
   // On one line, to see how long the text is in its full letter.
   style.whiteSpace = "nowrap";
-  const text = document.createRange();
-  text.selectNodeContents(element);
   // The room is the box without its padding. (The box is drawn turned by
   // half a turn, which leaves its size as it is.) The text runs along the
   // box's height.
   const own = getComputedStyle(element);
   const room = element.getBoundingClientRect().height - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom);
-  const length = text.getBoundingClientRect().height;
-  if (room > 0 && length > room) {
-    // As much smaller as makes it the room's length, and never a hair more than the room.
-    const fit = Math.floor((room / length) * 1e5) / 1e5;
-    style.setProperty("--meld-fit", String(fit));
-    // The stylesheet draws nothing smaller than its smallest size. A text
-    // that needs less is broken into lines again, and drawn in that size.
-    if (parseFloat(getComputedStyle(element).scale) <= fit + 0.0001) return;
+  const full = lengthOf(element);
+  if (!(room > 0 && full > room)) {
+    // It has its room as it is.
+    style.removeProperty("white-space");
+    return;
   }
-  // A text that has its room as it is, and one too long for one line.
-  style.removeProperty("white-space");
+  style.textRendering = "geometricPrecision";
+  const length = lengthOf(element);
+  // As much smaller as makes it the room's length, and never a hair more than the room.
+  const fit = Math.min(1, Math.floor((room / length) * 1e5) / 1e5);
+  style.setProperty("--meld-fit", String(fit));
+  // The stylesheet draws nothing smaller than its smallest size. A text
+  // that needs less is broken into lines again, and drawn in that size.
+  if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) style.removeProperty("white-space");
 }
 
 /**
@@ -77,12 +95,13 @@ export default function useBarFit(text, on) {
           })
         : null;
     column?.observe(element.parentElement);
+    // A font that arrives after the card is drawn makes the text longer or
+    // shorter than it was fitted.
     document.fonts?.addEventListener?.("loadingdone", fit);
     return () => {
       column?.disconnect();
       document.fonts?.removeEventListener?.("loadingdone", fit);
-      element.style.removeProperty("--meld-fit");
-      element.style.removeProperty("white-space");
+      for (const name of WRITTEN) element.style.removeProperty(name);
     };
   }, [text, on]);
   return ref;
