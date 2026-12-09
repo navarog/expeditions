@@ -240,9 +240,12 @@ if (ships.languages.length)
     await page.goto(`./?lang=${code}&kind=meteorite`);
     await expect(page.locator("html")).toHaveAttribute("lang", files.get(code).language);
     const bars = await barsOf(page);
-    // The card whose text is drawn smallest.
-    const small = bars.reduce((least, bar) => (bar.letter < least.letter ? bar : least));
-    expect(small.letter, `the letter of ${small.number} ${small.name} in ${code}`).toBeLessThan(before.get(small.number).letter - NEAR);
+    // Of the cards whose text is drawn smaller, the one whose English text
+    // reaches highest: English is not fitted, whether or not it is a hair
+    // longer than the room of a text that is.
+    const smaller = bars.filter((bar) => bar.letter < before.get(bar.number).letter - NEAR);
+    expect(smaller.length, `cards whose text is drawn smaller in ${code}`).toBeGreaterThan(0);
+    const small = smaller.reduce((highest, bar) => (before.get(bar.number).top < before.get(highest.number).top ? bar : highest));
     const place = page.locator(".cards-container > .translation-noted").filter({ has: page.locator(".card-id", { hasText: small.number }) });
     await place.locator(".translation-note-mark").click();
     await place.locator(".translation-note-english").click();
