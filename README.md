@@ -214,6 +214,9 @@ The icon stands at the card's right edge, under the type symbol
 `e2e/ability-coin.spec.mjs` checks the end of an item's ability against the coin that lies on the lower right corner of its box: in English and in every language of `e2e/languages.site.mjs`, no line and no symbol of the ability is under the coin or its number, outside its box or the card, or on another part of the card.
 The text ends with room for the coin, and where the room does not fit behind the last word, the word goes to a new line with it (`.coin-room` and `.keeps-next` in `src/card/Card.css`, `src/card/lastWord.mjs`).
 
+`e2e/card-number.spec.mjs` checks the number of an item, a quest and a meteorite against the round emblem it is printed on: in English and in every language of `e2e/languages.site.mjs`, the emblem stands on the lower edge of its row and the number on the emblem's lower rim, also where the ability's box is higher than the emblem.
+The emblem of a card with a number stays at that edge whatever the box's height (`.worker:has(+ .card-id)` in `src/card/Card.css`); the check reads the layout, not what is drawn behind the digits.
+
 **Visual comparison** of two builds, for example `master` and your branch.
 It takes the same screenshots of both, then writes
 `visual-diff-report/index.html` with the images side by side and the share
