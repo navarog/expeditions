@@ -296,11 +296,11 @@ const words = (length) => {
   for (let index = 0; text.length < length; index++) text += `${text ? " " : ""}${WORDS[index % WORDS.length]}`;
   return `${text[0].toUpperCase()}${text.slice(1)}`;
 };
-// A short word. One is shorter than the coin reaches into a line, and
-// thirty are longer than a line. So of thirty texts, each with one more
-// short word at its end than the one before, the last lines end at every
-// place along the box: some at the coin, one within a short word of the
-// box's right end.
+// A short word. With a space it is narrower than the coin reaches into a
+// line, and twenty-nine of them are wider than a line. So of thirty texts,
+// each with one more short word at its end than the one before, the last
+// lines end at steps finer than the coin's reach, along more than a whole
+// line: some at the coin, one within a short word of the box's right end.
 const SHORT = "ti";
 /** Thirty texts, one for each item: `stem`, one more short word behind it from text to text, and `end`. */
 const sweep = (stem, end) => new Map(ITEMS.map((card, index) => [card.id, `${stem}${` ${SHORT}`.repeat(index)}${end}`]));
