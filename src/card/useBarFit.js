@@ -24,7 +24,8 @@ import { useLayoutEffect, useRef } from "react";
 /**
  * Fits the text of `element` (a `.meld-fit`) to its room: sets `--meld-fit`,
  * the share of its full size the line is drawn in, and keeps it on one line.
- * Takes both away where the text has its room as it is.
+ * A text that has its room as it is gets neither, and one too long for the
+ * smallest size keeps the share and breaks into lines.
  */
 export function fitToBar(element) {
   const style = element.style;

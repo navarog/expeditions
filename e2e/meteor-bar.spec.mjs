@@ -13,9 +13,12 @@
 // from the bar's picture (the lowest row with a purple pixel of the flame;
 // the picture's opaque columns at half its height), and against the box of
 // the card's ability, under which no text may begin. The languages are read
-// from e2e/languages.site.mjs, each with its own file. One more case has
+// from e2e/languages.site.mjs, each with its own file. Two more cases have
 // texts in made-up words, from half as long as the longest text a language
-// ships to twice as long, and changes the window's width under them.
+// ships to twice as long: one changes the window's width under them, one
+// holds the site's font back until the cards are drawn. Both ask for what a
+// page loaded as it then is draws. And one asks a card's note for the
+// English text, which is drawn as on the English page.
 //
 // What it does not see: the ink of a letter that reaches over its own box,
 // and a window of another size than those it opens.

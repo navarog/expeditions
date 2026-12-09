@@ -7,7 +7,8 @@ import { expansionName, typeName } from "./words";
 const MeteoriteCard = ({ data, t }) => {
   // The text on the bar is as printed in English. In another language it
   // may be longer than the strip under the emblem, and is fitted to it
-  // (useBarFit.js); not while it is shown in English on the visitor's wish.
+  // (useBarFit.js); not where it is the English text on that page, on the
+  // visitor's wish or because the language has none.
   const fitted = lookupFor(data, "meld", t).language !== ENGLISH;
   const meld = useBarFit(data.meld, fitted);
   return (
