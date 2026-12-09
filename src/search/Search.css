@@ -83,10 +83,16 @@
   }
 }
 
+/* From 700 px the panel is half the window, and no narrower than 630 px.
+   The five chips, the gaps and the arrow take 359 px of it: at 600 px they
+   left the field 241 px for a label of 254 px in Italian and 268 px in
+   German, which ended in "…" in every window from 700 to 1254 px wide. At
+   630 px the field has its full 270 px, as from 600 to 699 px and on a
+   desk. */
 @media (min-width: 700px) {
   .search-container {
     width: 50%;
-    min-width: 600px;
+    min-width: 630px;
     max-width: 700px;
     margin: min(10vh, 100px) auto;
   }
