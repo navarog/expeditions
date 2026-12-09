@@ -163,10 +163,10 @@ holds what differs between them.
 
 `e2e/search-label.spec.mjs` checks that the label of the empty search field
 is whole, in English and in every language the site ships, from 320 px wide
-to a desk. Under 600 px the field has the first line of the panel's header
+to a desk: under 600 px the field has the first line of the panel's header
 to itself and the chips stand under it, and under 360 px the label is drawn
-in 16 px letters (`src/search/Search.css`): beside the chips the field was
-shorter than its label there, which then ended in "…".
+in 16 px letters (`src/search/Search.css`), where beside the chips the field
+was shorter than its label, which then ended in "…".
 
 `test/typo-search.test.mjs` checks the name suggestions (`src/suggest/`):
 when a search finds nothing, the closest names are shown under a note that
