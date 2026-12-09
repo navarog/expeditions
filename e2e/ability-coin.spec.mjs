@@ -215,12 +215,16 @@ const markFirst = (items) =>
     (item) => MARK.test(item.lines[item.lines.length - 1].begins ?? ""),
     (item) => `its last line holds "${item.lines[item.lines.length - 1].holds}"`
   );
-/** The items without the room, or with one that is narrower than the coin reaches into the text's lines. */
+// The air between a text's end and the coin, in letters of the text.
+const AIR = 0.1;
+/** How far the room reaches behind the end of the line it stands on, in px; nothing where it stands on no line. */
+const behind = (item) => item.room.right - Math.max(...item.lines.filter((line) => item.room.middle > line.top && item.room.middle < line.bottom).map((line) => line.right), -Infinity);
+/** The items without the room, or with one that does not reach as far behind the text as the coin reaches into the text's lines, and the air. */
 const withoutRoom = (items) =>
   said(
     items,
-    (item) => !item.room || item.room.right - item.room.left < item.reach,
-    (item) => (item.room ? `the room is ${px(item.room.right - item.room.left)} wide, and the coin reaches ${px(item.reach)} into the text's lines` : "no room")
+    (item) => !item.room || !(behind(item) - item.reach >= AIR * item.height - NEAR),
+    (item) => (item.room ? `the room reaches ${px(behind(item))} behind the text; the coin reaches ${px(item.reach)} into the text's lines, and the air is ${px(AIR * item.height)}` : "no room")
   );
 
 /** Everything that holds of an item's ability, whatever its text. */
