@@ -1,8 +1,16 @@
 import { renderImagesInText } from "./Card.jsx";
+import { ENGLISH } from "../i18n/i18n.mjs";
 import { lookupFor, textMarks } from "../i18n/provenance.mjs";
+import useBarFit from "./useBarFit";
 import { expansionName, typeName } from "./words";
 
 const MeteoriteCard = ({ data, t }) => {
+  // The text on the bar is as printed in English. In another language it
+  // may be longer than the strip under the emblem, and is fitted to it
+  // (useBarFit.js); not where it is the English text on that page, on the
+  // visitor's wish or because the language has none.
+  const fitted = lookupFor(data, "meld", t).language !== ENGLISH;
+  const meld = useBarFit(data.meld, fitted);
   return (
     <div className="card">
       {/* The name and the texts carry what the card's note about its
@@ -40,7 +48,7 @@ const MeteoriteCard = ({ data, t }) => {
             src={require(`../assets/icons/MeteoriteBar.webp`)}
             alt={t("Meteorite Bar")}
           />
-          <div className="meld" {...textMarks(data, "meld")}>{data.meld}</div>
+          <div className={fitted ? "meld meld-fit" : "meld"} ref={meld} {...textMarks(data, "meld")}>{data.meld}</div>
         </div>
       </div>
       <div className="lower-container">

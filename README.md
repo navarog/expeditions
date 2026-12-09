@@ -436,6 +436,7 @@ from the texts shown, so a search finds what is on screen.
 **Where English was read as a pattern**, the pattern is now the language's:
 
 - A meteorite's ability is broken into lines where the language ends a sentence, its `sentenceEnd` (`renderImagesInText()` in `src/card/Card.jsx`).
+- The text up a meteorite's bar has the strip under the emblem for its room, which is about as long as the longest English text. A longer text is drawn smaller by as much as it is too long, on one line, and never in a letter smaller than a mech's notes (`src/card/useBarFit.js`, `.meld-fit` in `src/card/Card.css`); English is drawn as it was, and `e2e/meteor-bar.spec.mjs` holds every language of the list and made-up texts twice as long.
 - A search that finds nothing offers the closest names also for a text in a
   script without capitals (`src/suggest/suggest.mjs`).
 - The count chips beside the search field (`src/kinds/`) put their
