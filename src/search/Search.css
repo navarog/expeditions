@@ -83,10 +83,17 @@
   }
 }
 
+/* From 700 px the panel is half the window, and no narrower than 630 px.
+   The five chips, the gaps and the arrow take 359 px of it in German: at
+   600 px they left the field 241 px for a label of 268 px, which ended in
+   "…" in every window from 700 to 1254 px wide (the Italian one, 254 px
+   in a field of 246 or 247 px, up to 1216 px). At 630 px the field has its
+   full 270 px, as from 600 to 699 px and on a desk (269 px where a browser
+   sets letters on parts of a px; the German label is 260 px there). */
 @media (min-width: 700px) {
   .search-container {
     width: 50%;
-    min-width: 600px;
+    min-width: 630px;
     max-width: 700px;
     margin: min(10vh, 100px) auto;
   }
@@ -149,5 +156,21 @@
 @media (max-width: 359px) {
   .search-input .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
     font-size: 16px;
+  }
+
+  /* The label moves between the two in 200 ms, by its transform, and the
+     size of its letters changed at once: in the first frame after the
+     keyboard came into the field the label had 18.3 px letters at full
+     scale, and at 320 px the German one ended in "…" for that frame. So
+     here the letters' size is one of the things the label moves by. The
+     time and the curve are the component library's own: where the list of
+     properties is longer than the list of times, the times are used
+     again.
+     What it costs: a window made narrower across 360 px (a phone turned
+     upright) changes the resting label's letters over the same 200 ms and
+     no longer at once, and at 320 px the first frame of that still has the
+     18.3 px letters, in which the German label ends in "…". */
+  .search-input .MuiInputLabel-root {
+    transition-property: color, transform, max-width, font-size;
   }
 }
