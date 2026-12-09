@@ -161,6 +161,13 @@ takes a click on itself and no further.
 three React repos and pinned by the data test; `e2e/count-chips.site.mjs`
 holds what differs between them.
 
+`e2e/search-label.spec.mjs` checks that the label of the empty search field
+is whole, in English and in every language the site ships, from 320 px wide
+to a desk: under 600 px the field has the first line of the panel's header
+to itself and the chips stand under it, and under 360 px the label is drawn
+in 16 px letters (`src/search/Search.css`), where beside the chips the field
+was shorter than its label, which then ended in "…".
+
 `test/typo-search.test.mjs` checks the name suggestions (`src/suggest/`):
 when a search finds nothing, the closest names are shown under a note that
 says they are a guess. It runs the site's own text search over the typo set
@@ -740,6 +747,9 @@ the cards stays whole where the row wraps (`.page-bar .site-note a` in
 own box, so a press there misses it. The same test file reads every link's
 box from 320 px wide to a desk, on a first visit, in English and in the
 tests' made-up language.
+A link to a sister site in the footer and a link of the footer's last line
+stay whole in the same way, each as a box of its own
+(`src/footer/Footer.css`); the same test file reads them, under a short list.
 `src/footer/sites.json` lists the four card searches (Wingspan, Wyrmspan,
 Finspan, Expeditions) with their addresses. The same file is in the
 wyrmsearch, finsearch and expeditions repos, and `test/footer.test.mjs`, also

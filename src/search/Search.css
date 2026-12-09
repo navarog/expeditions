@@ -120,3 +120,34 @@
     width: 1.3em;
   }
 }
+
+/* Under 600 px the search field has the first line of the panel's header to
+   itself and the five chips stand under it, at the right, where they stood.
+   Beside the chips the field was too short for its label there: 75 px of a
+   390 px window for 216 px of English, and the label ended in "…". From
+   600 px the field has its full 270 px beside the chips, as on a desk. */
+@media (max-width: 599px) {
+  .search-summary {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .search-input {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .search-count-container {
+    margin-left: auto;
+  }
+}
+
+/* Under 360 px the label of the empty field is drawn in 16 px letters, not
+   the theme's 18.3: the longest label, German, is 268 px wide in those, and
+   a 320 px window leaves the field 250. The label keeps its size once the
+   field is in use, where it is drawn smaller anyway. */
+@media (max-width: 359px) {
+  .search-input .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
+    font-size: 16px;
+  }
+}
