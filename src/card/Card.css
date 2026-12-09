@@ -192,7 +192,9 @@
    turn.) The flame's lowest purple is 19.95cqw under the top of the bar's
    picture (row 146 of its 804, the picture 25cqw wide), and the picture
    stands 0.5em higher than the column: so the room ends 0.5em under the
-   flame on a card of any width, where the longest English text ends.
+   flame on a card of any width, about where the longest English text ends
+   (a little under or over its end, as the browser sets the letters at the
+   card's width).
    A text too long for the room is drawn smaller by as much as it is too
    long (useBarFit.js sets --meld-fit, the share of the full size), and
    never smaller than 5cqw of the letter's 7: the smallest letters of a
