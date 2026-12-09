@@ -4,6 +4,7 @@
 // loaded) and the accessibility basics. Runs at 1280x800 and 390x844; see
 // playwright.config.mjs.
 import { existsSync, readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { test, expect, expectHealthyPage, keptInBrowser, KEPT_LANGUAGE, NOTHING_KEPT } from "./fixtures.mjs";
 import count from "./count.site.mjs";
 import ships from "./languages.site.mjs";
@@ -201,8 +202,10 @@ for (const language of [null, CODE]) {
       await page.locator(".page-bar").scrollIntoViewIfNeeded();
       seen[`${width} px`] = await rowAbove(page);
     }
-    // Every width at once, so that a failure names each width that broke a link.
-    expect(seen).toEqual(Object.fromEntries(WIDTHS.map((width) => [`${width} px`, { links: whole, sideways: false }])));
+    // Every width at once: a failure shows each width at which something
+    // was wrong, by name, with what was read there.
+    const wrong = Object.entries(seen).filter(([, row]) => !isDeepStrictEqual(row, { links: whole, sideways: false }));
+    expect(Object.fromEntries(wrong)).toEqual({});
     expectHealthyPage(page);
   });
 }
