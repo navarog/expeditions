@@ -1,0 +1,88 @@
+// The text that runs up a meteorite card's bar, in a language whose text
+// is longer than the English one. The bar and the emblem at its head are one
+// picture, and the text has the strip under the emblem for its room
+// (`.meld-fit` in Card.css says where the room ends). A text too long for
+// it used to run on, up over the emblem. Here it is drawn smaller, by as
+// much as it is too long: the printed design, the text up the bar on one
+// line, in a letter as large as the room allows.
+//
+// The text is set on one line in its full letter and the whole line is then
+// drawn smaller (`scale`), not set again in a smaller letter: a browser
+// that draws every letter a whole number of pixels wide (Chrome on Linux)
+// does not make a text shorter by as much as its letter is made smaller,
+// and a line drawn smaller is shorter by exactly that much.
+//
+// The stylesheet has the smallest size a text is drawn in. A text too long
+// even for that is left to break into lines, as every text too long for
+// the bar did before, and is drawn in that smallest size: it ends under the
+// emblem all the same.
+//
+// English is not touched: its texts are as printed, and the element that
+// holds one gets neither the room's end nor this fit (MeteoriteCard.jsx).
+import { useLayoutEffect, useRef } from "react";
+
+/**
+ * Fits the text of `element` (a `.meld-fit`) to its room: sets `--meld-fit`,
+ * the share of its full size the line is drawn in, and keeps it on one line.
+ * Takes both away where the text has its room as it is.
+ */
+export function fitToBar(element) {
+  const style = element.style;
+  style.removeProperty("--meld-fit");
+  style.removeProperty("white-space");
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  // The room is the box without its padding. (The box is drawn turned by
+  // half a turn, which leaves its size as it is.)
+  const box = element.getBoundingClientRect();
+  const own = getComputedStyle(element);
+  const room = box.height - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom);
+  if (!(room > 0)) return;
+  // One box a line; the text runs along the box's height.
+  if (text.getClientRects().length === 1 && text.getBoundingClientRect().height <= room + 0.05) return;
+
+  // On one line, as long as it is in its full letter, and then as much
+  // smaller as makes it the room's length.
+  style.whiteSpace = "nowrap";
+  const fit = room / text.getBoundingClientRect().height;
+  style.setProperty("--meld-fit", fit.toFixed(5));
+  // The stylesheet draws nothing smaller than its smallest size. A text
+  // that needs less is broken into lines again, and drawn in that size.
+  if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) style.removeProperty("white-space");
+}
+
+/**
+ * A ref for the element that holds the bar's text. While `on`, the text is
+ * fitted when it is drawn, when `text` changes, when the card's column
+ * changes its size and when a font has loaded.
+ */
+export default function useBarFit(text, on) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!on || !element) return undefined;
+    const fit = () => fitToBar(element);
+    fit();
+    // The column, not the text's own box: the fit is not to bring itself
+    // about.
+    let seen = null;
+    const column =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(([entry]) => {
+            const size = `${entry.contentRect.width} ${entry.contentRect.height}`;
+            // The first report is of the size the text was just fitted to.
+            if (seen !== null && seen !== size) fit();
+            seen = size;
+          })
+        : null;
+    column?.observe(element.parentElement);
+    document.fonts?.addEventListener?.("loadingdone", fit);
+    return () => {
+      column?.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", fit);
+      element.style.removeProperty("--meld-fit");
+      element.style.removeProperty("white-space");
+    };
+  }, [text, on]);
+  return ref;
+}

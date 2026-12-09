@@ -186,6 +186,28 @@
   font-size: 7cqw;
 }
 
+/* In a language other than English the bar's text has the strip under the
+   emblem for its room, and ends 20cqw under the top of its column. (The
+   padding is at the box's upper end: the box is drawn turned by half a
+   turn.) The flame's lowest purple is 19.95cqw under the top of the bar's
+   picture (row 146 of its 804, the picture 25cqw wide), and the picture
+   stands 0.5em higher than the column: so the room ends 0.5em under the
+   flame on a card of any width, where the longest English text ends.
+   A text too long for the room is drawn smaller by as much as it is too
+   long (useBarFit.js sets --meld-fit, the share of the full size), and
+   never smaller than 5cqw of the letter's 7: the smallest letters of a
+   card's text are the mech's note, 0.8em of 6.2cqw, and the note under a
+   mech's start, 5cqw. The point the box is turned and made smaller about
+   keeps the text's first letter at the bar's foot and the line in the
+   middle of the strip, where they are at full size. */
+.meld-fit {
+  box-sizing: border-box;
+  padding-bottom: 20cqw;
+  --meld-drawn: max(calc(5 / 7), var(--meld-fit, 1));
+  scale: var(--meld-drawn);
+  transform-origin: 50% calc(100% / (1 + var(--meld-drawn)));
+}
+
 .quest-icons {
   display: flex;
   flex-direction: column;
