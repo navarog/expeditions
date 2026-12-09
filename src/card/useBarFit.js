@@ -28,7 +28,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 // What the fit writes on the element.
-const WRITTEN = ["--meld-fit", "text-rendering", "white-space"];
+const WRITTEN = ["--meld-fit", "--meld-over", "text-rendering", "white-space"];
 
 /** How long the text of `element` is as it is set now, along the bar. */
 function lengthOf(element) {
@@ -39,10 +39,11 @@ function lengthOf(element) {
 
 /**
  * Fits the text of `element` (a `.meld-fit`) to its room: sets `--meld-fit`,
- * the share of its full size the line is drawn in, and keeps it on one line
- * with its letters at parts of a pixel. A text that has its room as it is
- * gets none of these, and one too long for the smallest size keeps the share
- * and breaks into lines.
+ * the share of its full size the line is drawn in, keeps it on one line with
+ * its letters at parts of a pixel, and says by how much the text is longer
+ * than its box (`--meld-over`). A text that has its room as it is gets none
+ * of these, and one too long for the smallest size keeps the share and
+ * breaks into lines.
  */
 export function fitToBar(element) {
   const style = element.style;
@@ -53,7 +54,8 @@ export function fitToBar(element) {
   // half a turn, which leaves its size as it is.) The text runs along the
   // box's height.
   const own = getComputedStyle(element);
-  const room = element.getBoundingClientRect().height - parseFloat(own.paddingTop) - parseFloat(own.paddingBottom);
+  const under = parseFloat(own.paddingBottom);
+  const room = element.getBoundingClientRect().height - parseFloat(own.paddingTop) - under;
   const full = lengthOf(element);
   if (!(room > 0 && full > room)) {
     // It has its room as it is.
@@ -67,7 +69,12 @@ export function fitToBar(element) {
   style.setProperty("--meld-fit", String(fit));
   // The stylesheet draws nothing smaller than its smallest size. A text
   // that needs less is broken into lines again, and drawn in that size.
-  if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) style.removeProperty("white-space");
+  if (parseFloat(getComputedStyle(element).scale) > fit + 0.0001) {
+    style.removeProperty("white-space");
+    return;
+  }
+  const over = Math.ceil((length - room - under) * 100) / 100;
+  if (over > 0) style.setProperty("--meld-over", `${over}px`);
 }
 
 /**

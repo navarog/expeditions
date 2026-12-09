@@ -206,14 +206,22 @@
    box is as high as the column, so the text begins above the ability's box
    (in German on Mindstone). A text kept on one line would hold the box at
    its full height, the text's first letter under the ability's box: the
-   least height says that the box gives way as it does in English. */
+   least height says that the box gives way as it does in English.
+   A text drawn at less than about four fifths of its size is longer, before
+   it is made smaller, than the box is high. The box is then made longer at
+   its far end by what the text reaches out of it (--meld-over, from
+   useBarFit.js) and takes no more room for it, so its room and the place of
+   its first letter stay as they are and the box, as it is drawn, is the
+   room. A card's open note tints the box: so it tints the text to its end. */
 .meld-fit {
   box-sizing: border-box;
   min-height: 0;
-  padding-bottom: 20cqw;
+  height: calc(103cqw + var(--meld-over, 0px));
+  margin-bottom: calc(-1 * var(--meld-over, 0px));
+  padding-bottom: calc(20cqw + var(--meld-over, 0px));
   --meld-drawn: max(calc(5 / 7), var(--meld-fit, 1));
   scale: var(--meld-drawn);
-  transform-origin: 50% calc(100% / (1 + var(--meld-drawn)));
+  transform-origin: 50% calc((100% - var(--meld-over, 0px)) / (1 + var(--meld-drawn)));
 }
 
 .quest-icons {

@@ -8,7 +8,8 @@
 // too long, on one line, and ends under the emblem. A text drawn smaller
 // has its letters set at parts of a pixel: letters on whole pixels, as
 // Chrome sets them on Linux, stand at uneven gaps once the line is drawn
-// smaller.
+// smaller. And no text reaches out of its own box, which a card's open note
+// tints.
 //
 // Held here at 1280x800 and 390x844, by the layout: the boxes the browser
 // gives the text's lines, turned and made smaller as they are drawn,
@@ -123,6 +124,7 @@ async function barsOf(page) {
         emblemShare: picture.emblem,
         strip: picture.strip.map((share) => bar.left + share * bar.width),
         bar: { left: bar.left, top: bar.top, bottom: bar.bottom },
+        box: { top: text.getBoundingClientRect().top, bottom: text.getBoundingClientRect().bottom },
         ability: card.querySelector(".ability").getBoundingClientRect().top,
         card: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
         letter: (letter / width) * 100,
@@ -171,6 +173,13 @@ const outOfPlace = (bars) =>
       bar.top < bar.card.top ||
       bar.bottom > bar.card.bottom,
     (bar) => `its lines lie from ${px(bar.left - bar.strip[0])} to ${px(bar.right - bar.strip[0])} from the strip's side, which is ${px(bar.strip[1] - bar.strip[0])} wide, and begin ${px(bar.bar.bottom - bar.bottom)} above the bar's foot and ${px(bar.ability - bar.bottom)} above the ability's box`
+  );
+/** The cards whose text reaches out of its own box along the bar: a card's open note tints the box, and so the text to its end. */
+const outOfBox = (bars) =>
+  said(
+    bars,
+    (bar) => bar.top < bar.box.top - NEAR || bar.bottom > bar.box.bottom + NEAR,
+    (bar) => `${px(Math.max(bar.box.top - bar.top, bar.bottom - bar.box.bottom))} out of its box`
   );
 /** The cards whose text is drawn in a letter smaller than the smallest. */
 const tooSmall = (bars) =>
@@ -258,6 +267,7 @@ for (const { code } of ships.languages)
     expect(onEmblem(bars)).toEqual([]);
     expect(broken(bars)).toEqual([]);
     expect(outOfPlace(bars)).toEqual([]);
+    expect(outOfBox(bars)).toEqual([]);
     expect(tooSmall(bars)).toEqual([]);
     // No letter is larger than the English one, and a text made smaller is as large as its room allows.
     expect(
@@ -289,7 +299,17 @@ if (ships.languages.length)
     const smaller = bars.filter((bar) => bar.letter < before.get(bar.number).letter - NEAR);
     expect(smaller.length, `cards whose text is drawn smaller in ${code}`).toBeGreaterThan(0);
     const small = smaller.reduce((highest, bar) => (placeOf(before.get(bar.number)).top < placeOf(before.get(highest.number)).top ? bar : highest));
-    const place = page.locator(".cards-container > .translation-noted").filter({ has: page.locator(".card-id", { hasText: small.number }) });
+    const placeOfCard = ({ number }) => page.locator(".cards-container > .translation-noted").filter({ has: page.locator(".card-id", { hasText: number }) });
+    // A card's open note tints each of its translated texts by the text's
+    // own box. The text drawn smallest is longer than its box before it is
+    // made smaller, and lies inside it to its end.
+    const smallest = smaller.reduce((least, bar) => (bar.letter < least.letter ? bar : least));
+    await placeOfCard(smallest).locator(".translation-note-mark").click();
+    await expect(placeOfCard(smallest).locator(".meld")).not.toHaveCSS("box-shadow", "none");
+    expect(outOfBox((await barsOf(page)).filter((bar) => bar.number === smallest.number))).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".translation-note")).toHaveCount(0);
+    const place = placeOfCard(small);
     await place.locator(".translation-note-mark").click();
     await place.locator(".translation-note-english").click();
     await expect(place.locator(".meld")).toHaveAttribute("lang", "en");
@@ -334,6 +354,7 @@ async function ladderHolds(page, full) {
   const one = bars.filter((bar) => bar.lines === 1);
   const more = bars.filter((bar) => bar.lines !== 1);
   expect(outOfPlace(one)).toEqual([]);
+  expect(outOfBox(one)).toEqual([]);
   expect(
     said(
       more,
