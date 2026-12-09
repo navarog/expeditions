@@ -88,7 +88,8 @@
    600 px they left the field 241 px for a label of 268 px, which ended in
    "…" in every window from 700 to 1254 px wide (the Italian one, 254 px
    in a field of 246 or 247 px, up to 1216 px). At 630 px the field has its
-   full 270 px, as from 600 to 699 px and on a desk. */
+   full 270 px, as from 600 to 699 px and on a desk (269 px where a browser
+   sets letters on parts of a px; the German label is 260 px there). */
 @media (min-width: 700px) {
   .search-container {
     width: 50%;
