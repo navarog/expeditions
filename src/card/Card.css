@@ -199,9 +199,15 @@
    card's text are the mech's note, 0.8em of 6.2cqw, and the note under a
    mech's start, 5cqw. The point the box is turned and made smaller about
    keeps the text's first letter at the bar's foot and the line in the
-   middle of the strip, where they are at full size. */
+   middle of the strip, where they are at full size.
+   Where a long ability leaves the column less than the box's height the
+   box is as high as the column, so the text begins above the ability's box
+   (in German on Mindstone). A text kept on one line would hold the box at
+   its full height, the text's first letter under the ability's box: the
+   least height says that the box gives way as it does in English. */
 .meld-fit {
   box-sizing: border-box;
+  min-height: 0;
   padding-bottom: 20cqw;
   --meld-drawn: max(calc(5 / 7), var(--meld-fit, 1));
   scale: var(--meld-drawn);
