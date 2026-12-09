@@ -156,4 +156,16 @@
   .search-input .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
     font-size: 16px;
   }
+
+  /* The label moves between the two in 200 ms, by its transform, and the
+     size of its letters changed at once: in the first frame after the
+     keyboard came into the field the label had 18.3 px letters at full
+     scale, and at 320 px the German one ended in "…" for that frame. So
+     here the letters' size is one of the things the label moves by. The
+     time and the curve are the component library's own: where the list of
+     properties is longer than the list of times, the times are used
+     again. */
+  .search-input .MuiInputLabel-root {
+    transition-property: color, transform, max-width, font-size;
+  }
 }
