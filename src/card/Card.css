@@ -191,6 +191,10 @@
    never begins a line without its symbol. The letters are in no box of
    their own: Chromium draws letters in a box inside the text a pixel
    higher or lower than beside it, at some places of a page.
+   A joiner is not to be read out: each has an empty text for assistive
+   technology (the part behind the slash), which is otherwise handed every
+   joiner as a text of its own. A browser that does not know that form
+   keeps the line before it.
    e2e/ability-coin.spec.mjs holds all of it. */
 .coin-room {
   padding-left: 9.31cqw;
@@ -204,6 +208,7 @@
 .coin-room::before,
 .keeps-next::after {
   content: "\2060";
+  content: "\2060" / "";
 }
 
 .coin-icon {

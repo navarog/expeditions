@@ -25,6 +25,10 @@
 // a symbol let go of what follows it the room, or the full stop, goes to a
 // line of its own.
 //
+// The word joiners that hold the room and a symbol's mark are there for
+// the lines alone: the last case holds that assistive technology is handed
+// none of them.
+//
 // What it does not see: the ink of a letter that reaches over its line's
 // box (the foot of a "g" in the line above the coin), a window of another
 // size than those it opens, and another browser.
@@ -49,8 +53,8 @@ const OVER = 0.5;
 const NEAR = 0.05;
 // What does not begin a line: a mark that is written against the word before it.
 const MARK = /^[.,;:!?…)\]»”’。、]/;
-// A word joiner (U+2060), as a stylesheet's `content` is read back.
-const JOINER = '"\u2060"';
+// A word joiner (U+2060) with an empty text for assistive technology, as a stylesheet's `content` is read back.
+const JOINER = '"\u2060" / ""';
 
 const shown = (page) => page.locator(".cards-container .card");
 /** A text as the card shows its letters: without the symbols. */
@@ -398,5 +402,26 @@ test("a made-up text whose last line ends at the right end of its box ends befor
   ).toEqual([]);
   expect(items.filter(under).length, "texts with one more line").toBeGreaterThan(0);
   expect(items.filter(wellBefore).length, "texts with the lines they had").toBeGreaterThan(0);
+  expectHealthyPage(page);
+});
+
+// ---- What assistive technology is handed
+
+/** How many word joiners are in what the list of cards hands to assistive technology. */
+const joinersRead = async (page) => (await page.locator(".cards-container").ariaSnapshot()).split("⁠").length - 1;
+
+test("assistive technology is handed no word joiner of a room or of a kept symbol", async ({ page }) => {
+  await page.goto("./?kind=item");
+  const items = await abilitiesOf(page);
+  // The joiners are there: one in every room and one behind every kept symbol.
+  const kept = items.reduce((sum, item) => sum + item.kept, 0);
+  expect(kept, "kept symbols in the list").toBeGreaterThan(0);
+  expect(items.flatMap((item) => item.joiners)).toEqual(Array(ITEMS.length + kept).fill(JOINER));
+  expect(await joinersRead(page)).toBe(0);
+  // The ground: written without the empty text, every one of them is handed over as a text of its own.
+  const undo = await withRules(page, '.coin-room::before, .keeps-next::after { content: "\\2060"; }');
+  expect(await joinersRead(page), "joiners handed over once they have no empty text").toBe(ITEMS.length + kept);
+  await undo();
+  expect(await joinersRead(page)).toBe(0);
   expectHealthyPage(page);
 });
