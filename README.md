@@ -318,7 +318,8 @@ the site is not an official app, and whose the game is. One more is English
 for now, the footer's sentence on what is kept for a language (see "What is
 kept"): it was written after the files were made, and no file has it yet
 (`NOT_YET` in `test/language-files.test.mjs`). A card text that a file lacks
-is shown in English, unmarked.
+is shown in English, as the English page draws it and with no mark to see
+(see "A text left in English").
 
 **The files are made outside this repository**, by the tools that
 translate, each with its entry of the list, and are not edited by hand: a
@@ -553,6 +554,22 @@ is no room below, else at its right or its left. On a window with room on no
 side it lies over a part of its own card. On a phone a card of this site fills most of the window, so there the
 box often does, and follows its card when the page is scrolled.
 
+**A text left in English.** A text of a card that the language's file does
+not carry is the English one. The page draws it as the English page does and
+says on its element that it is English, with `lang="en"` and `dir="ltr"`: a
+screen reader reads it as English, and a language written from right to left
+does not turn it. A meteorite's ability is then cut where English ends a
+sentence, and the symbols of any such text are named in English. The
+catalogue tells it once, when it lays the language over the English card
+(`leftInEnglish` in `src/i18n/provenance.mjs`), and `textMarks` and
+`lookupFor` hand it to the card. Such a text has no note and no mark of one:
+the note names translations, and this is none. Three things are as they
+were: a text of symbols only, which is no language's; a name, which stays
+English with nothing said of it (`NAMES` in `src/search/catalogue.js`); and
+every element of the English page. `test/translation-note.test.mjs` holds
+the rule, and `e2e/i18n.spec.mjs` draws a meteorite's ability with and
+without the language's text.
+
 In a language that has machine translation the footer says the rule in one
 sentence, "Card names and texts come from the printed edition where one
 exists. Everything else is machine translation, marked ⓘ on the card.", with
@@ -668,10 +685,11 @@ and no line" in `e2e/language-choice.spec.mjs`, with the tag in the picker's
 panel) and by the count's own test, which takes texts out of a file until it
 is over the line.
 
-**Not here yet:** a mark on a text that is still English (a text a
-language's file lacks is shown in English, unmarked); and the layout for a
-language written from right to left (`dir` is set on `<html>`, and `ltr` on
-a text that is shown in English on purpose; nothing more).
+**Not here yet:** a mark to see on a text that is still English (a text a
+language's file lacks says that it is English to a screen reader, and shows
+nothing to the eye); and the layout for a language written from right to
+left (`dir` is set on `<html>`, and `ltr` on a text that is shown in English,
+on purpose or because the file lacks it; nothing more).
 
 ## Learn More
 
