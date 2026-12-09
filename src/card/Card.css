@@ -186,6 +186,44 @@
   font-size: 7cqw;
 }
 
+/* In a language other than English the bar's text has the strip under the
+   emblem for its room, and ends 20cqw under the top of its column. (The
+   padding is at the box's upper end: the box is drawn turned by half a
+   turn.) The flame's lowest purple is 19.95cqw under the top of the bar's
+   picture (row 146 of its 804, the picture 25cqw wide), and the picture
+   stands 0.5em higher than the column: so the room ends 0.5em under the
+   flame on a card of any width, about where the longest English text ends
+   (a little under or over its end, as the browser sets the letters at the
+   card's width).
+   A text too long for the room is drawn smaller by as much as it is too
+   long (useBarFit.js sets --meld-fit, the share of the full size), and
+   never smaller than 5cqw of the letter's 7: the smallest letters of a
+   card's text are the mech's note, 0.8em of 6.2cqw, and the note under a
+   mech's start, 5cqw. The point the box is turned and made smaller about
+   keeps the text's first letter at the bar's foot and the line in the
+   middle of the strip, where they are at full size.
+   Where a long ability leaves the column less than the box's height the
+   box is as high as the column, so the text begins above the ability's box
+   (in German on Mindstone). A text kept on one line would hold the box at
+   its full height, the text's first letter under the ability's box: the
+   least height says that the box gives way as it does in English.
+   A text drawn at less than about four fifths of its size is longer, before
+   it is made smaller, than the box is high. The box is then made longer at
+   its far end by what the text reaches out of it (--meld-over, from
+   useBarFit.js) and takes no more room for it, so its room and the place of
+   its first letter stay as they are and the box, as it is drawn, is the
+   room. A card's open note tints the box: so it tints the text to its end. */
+.meld-fit {
+  box-sizing: border-box;
+  min-height: 0;
+  height: calc(103cqw + var(--meld-over, 0px));
+  margin-bottom: calc(-1 * var(--meld-over, 0px));
+  padding-bottom: calc(20cqw + var(--meld-over, 0px));
+  --meld-drawn: max(calc(5 / 7), var(--meld-fit, 1));
+  scale: var(--meld-drawn);
+  transform-origin: 50% calc((100% - var(--meld-over, 0px)) / (1 + var(--meld-drawn)));
+}
+
 .quest-icons {
   display: flex;
   flex-direction: column;
