@@ -16,12 +16,7 @@
 
 import { ENGLISH, LANG_PARAM, languageCode, languageOf, languageToWrite } from "../i18n/i18n.mjs";
 
-// The search text. Not `q`, the name the sister sites use: Google's tag
-// looks in the address bar by itself for `q`, `s`, `search`, `query` and
-// `keyword` when it starts (its "Site search", switched on for this site),
-// and sends what it finds there to Google Analytics as a search term. No
-// parameter of the view may have one of those names; test/address.test.mjs
-// checks it. See "View in the address" in CLAUDE.md.
+// The search text. See "View in the address" in CLAUDE.md.
 const TEXT_PARAM = "find";
 
 // Order matters: it is the order of the parameters in the address.
@@ -69,8 +64,7 @@ const ANYBODY = { own: ENGLISH, keep: null };
  * The view's parameters. `visitor` says whom the address is written for:
  * `own`, the language a plain address is shown in to this visitor, and
  * `keep`, a language that is named whatever the rule says (the one the
- * visitor picked while a pick cannot be kept in the browser, or the one
- * the address came with).
+ * address came with, while the visitor has no choice kept).
  */
 export const toSearchParams = (query, visitor = ANYBODY) => {
   const params = new URLSearchParams();
@@ -149,15 +143,3 @@ export const withView = (search, query, visitor) =>
 
 /** The language `search` names, as a code, or null when it names none. */
 export const languageNamed = (search) => languageCode(new URLSearchParams(search).get(LANG_PARAM));
-
-/**
- * The page's address as Google Analytics is told it (App.js): `location`
- * without the view's parameters, put together the way Google's tag does it
- * when it is told nothing (scheme, host name, path and query; no port and
- * no fragment). So the tag is told what it read by itself before the view
- * was kept in the address.
- */
-export const addressWithoutView = ({ protocol, hostname, pathname, search }) => {
-  const rest = withoutView(search);
-  return `${protocol}//${hostname}${pathname}${rest ? `?${rest}` : ""}`;
-};

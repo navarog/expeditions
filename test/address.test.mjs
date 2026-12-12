@@ -8,7 +8,6 @@ import { readFileSync } from "node:fs";
 import {
   GROUPS,
   VIEW_PARAMS,
-  addressWithoutView,
   defaultQuery,
   fromSearchParams,
   kindOf,
@@ -140,23 +139,10 @@ test("parameter names and value names are unique", () => {
   }
 });
 
-// Google's tag does not wait to be told the address for this: when it starts
-// it looks in the address bar for these names ("Site search" in the
-// property's Enhanced measurement, switched on for this site with Google's
-// own list) and sends the value it finds to Google Analytics as a search
-// term. A parameter of the view with one of these names would hand the view
-// to Google.
-const READ_BY_GOOGLE_AS_A_SEARCH = ["q", "s", "search", "query", "keyword"];
-
-test("no parameter of the view has a name that Google's tag reads from the address as a search", () => {
-  for (const name of VIEW_PARAMS) assert.ok(!READ_BY_GOOGLE_AS_A_SEARCH.includes(name.toLowerCase()), name);
-  // Nor does a view as it is written, with a text, every filter changed and
-  // another language.
+test("a view with a text, every filter changed and another language writes every parameter of the view, in that order", () => {
   const query = { ...defaultQuery(), text: "boat", language: "de" };
   for (const g of GROUPS) query[g.key][Object.keys(g.values)[0]] = false;
-  const written = [...new URLSearchParams(toSearchParams(query)).keys()];
-  assert.deepEqual(written, VIEW_PARAMS);
-  for (const name of written) assert.ok(!READ_BY_GOOGLE_AS_A_SEARCH.includes(name), name);
+  assert.deepEqual([...new URLSearchParams(toSearchParams(query)).keys()], VIEW_PARAMS);
 });
 
 test("only a change of the search text counts as typing", () => {
@@ -192,19 +178,4 @@ test("nothing of the view is left in an address without it, however it was spelt
     // Whatever was removed is exactly what the view reads.
     assert.deepEqual(fromSearchParams(rest), defaultQuery(), search);
   }
-});
-
-test("Google Analytics is told the address its tag read before, without the view", () => {
-  const at = (href) => addressWithoutView(new URL(href));
-  const site = "https://navarog.github.io/expeditions/";
-  assert.equal(at(site), site);
-  assert.equal(at(`${site}?find=boat&kind=quest&expansion=base`), site);
-  assert.equal(at(`${site}?utm_source=bgg&find=boat&kind=quest`), `${site}?utm_source=bgg`);
-  // A parameter that is not the view's is passed on as before, whatever its
-  // name: `q` is the sister sites' word, not this site's.
-  assert.equal(at(`${site}?q=boat&kind=quest`), `${site}?q=boat`);
-  // Without the view the address is the one the tag builds by itself:
-  // scheme, host name, path and query, no port and no fragment.
-  assert.equal(at(`${site}?utm_source=bgg#top`), `${site}?utm_source=bgg`);
-  assert.equal(at("http://127.0.0.1:4220/expeditions/?kind=mech#x"), "http://127.0.0.1/expeditions/");
 });
