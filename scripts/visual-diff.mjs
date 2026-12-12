@@ -46,7 +46,6 @@ const VIEWS = [
   { name: "no-results-desktop", viewport: DESKTOP, steps: (page) => searchBox(page).fill("qqzzxxvv") },
 ];
 
-const ANALYTICS = /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/;
 // The count without cookies (src/count/count.mjs). A build on this machine's
 // address counts nothing; the counter's hosts are cut off all the same.
 const COUNTER = /^https:\/\/([a-z0-9-]+\.)*goatcounter\.com(\/|$)/;
@@ -108,8 +107,10 @@ async function capture(url, view) {
     timezoneId: "UTC",
     colorScheme: "light",
   });
-  await context.route(ANALYTICS, (route) => route.abort());
   await context.route(COUNTER, (route) => route.abort());
+  // Every other host but the build's own is stopped as well: a capture asks
+  // nothing but the build it shows.
+  await context.route((address) => address.origin !== new URL(url).origin, (route) => route.abort("blockedbyclient"));
   const page = await context.newPage();
   page.setDefaultTimeout(5_000);
   let note = "";

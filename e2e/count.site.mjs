@@ -20,6 +20,6 @@ export default {
     await page.locator("#panel1-content").getByAltText("gc expansion", { exact: true }).click();
   },
 
-  /** The controls beside the question on a first visit, the count chips aside. */
-  nearTheQuestion: (page) => [page.locator("#panel1-header").getByTestId("ExpandMoreIcon")],
+  /** The controls beside the line of a first visit, the count chips aside. */
+  nearTheLine: (page) => [page.locator("#panel1-header").getByTestId("ExpandMoreIcon")],
 };
