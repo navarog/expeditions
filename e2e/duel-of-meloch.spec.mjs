@@ -1,15 +1,23 @@
-// The cards of Duel of Meloch on the page. A card of each kind the set has
-// (the character and the companion, an item, a meteorite, a quest) reads as
-// its layout prints it: the name, the kind, the number, the texts with
-// their symbols, the worker's colour, and the set's mark; in English, and in
-// every language the site ships with that language's texts (the list of
-// e2e/languages.site.mjs). The projects of the suite are a desk's window
-// and a phone's, so each is read at both.
+// The cards of Duel of Meloch on the page, in English and in every language
+// the site ships (the list of e2e/languages.site.mjs). The projects of the
+// suite are a desk's window and a phone's, so each is read at both.
 //
-// What the cards print is written out here, apart from the data: a change
-// of src/assets/cards.json that is not a change of the printed card fails.
-// The set's quests print two location numbers; the pair stands inside the
-// disc a single number stands in, and no part of the map is drawn.
+// Every card of the set shows what the data holds for it, letter for
+// letter: its name, its number, its ability with each symbol in its place,
+// a meteorite's text up its bar, an item's word, a quest's symbols; in a
+// language, that language's texts. The page is read part by part, a symbol
+// as the name of its picture, so a full stop the card does not draw is
+// seen (the card dropped the second one of meteorite 107). No mark of a
+// text stands on a line under the symbol it follows. What the data holds
+// is held to the printed cards by test/duel-of-meloch.test.mjs, which
+// writes out every text of the set.
+//
+// A card of each kind the set has (the character and the companion, an
+// item, a meteorite, two quests) is looked at more closely, with what it
+// prints besides its texts written out here: the kind, the number, the
+// worker's colour, the team's numeral, the coins, the set's mark. The
+// set's quests print two location numbers; the pair stands inside the disc
+// a single number stands in, and no part of the map is drawn.
 //
 // The set in the panel and in the address: its mark is the third of the
 // panel, a click on the two others leaves the set alone under
@@ -140,6 +148,110 @@ for (const { code, file } of LANGUAGES)
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
     }
+    expectHealthyPage(page);
+  });
+
+/**
+ * In the page: every card of the list as it is drawn. A text is read part
+ * by part, with a symbol as the name of its picture in brackets, the way the
+ * data writes one, and without the line ends the card sets. `lonely` lists
+ * the marks of the ability that stand on a line under the symbol they
+ * follow.
+ */
+function drawn() {
+  const pictureOf = (img) => decodeURIComponent(img.src).match(/\/([^/]+?)\.[0-9a-f]{8,}\.webp$/)?.[1] ?? `?${img.src.slice(-40)}`;
+  const leaves = (element) => {
+    const found = [];
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) found.push(child);
+        else if (child.nodeName === "IMG") found.push(child);
+        else if (child.nodeName !== "BR") walk(child);
+      }
+    };
+    if (element) walk(element);
+    return found;
+  };
+  const read = (element) => (element ? leaves(element).map((leaf) => (leaf.nodeName === "IMG" ? `[${pictureOf(leaf)}]` : leaf.textContent)).join("") : null);
+  const lonely = (element) => {
+    const marks = [];
+    let symbol = null;
+    for (const leaf of leaves(element)) {
+      if (leaf.nodeName === "IMG") {
+        symbol = leaf;
+        continue;
+      }
+      if (!leaf.textContent) continue;
+      if (symbol && /^[.,;:!?)。]/.test(leaf.textContent)) {
+        const first = document.createRange();
+        first.setStart(leaf, 0);
+        first.setEnd(leaf, 1);
+        // Under it: the mark's middle is lower than the symbol's lower edge.
+        // (A line's box and the picture on the line before it overlap by a pixel or two.)
+        const mark = first.getBoundingClientRect();
+        if ((mark.top + mark.bottom) / 2 > symbol.getBoundingClientRect().bottom) marks.push(`"${leaf.textContent.trim()}" under [${pictureOf(symbol)}]`);
+      }
+      symbol = null;
+    }
+    return marks;
+  };
+  return [...document.querySelectorAll(".cards-container .card")].map((card) => ({
+    name: card.querySelector(".name").textContent,
+    number: card.querySelector(".card-id")?.textContent ?? null,
+    ability: read(card.querySelector(".ability")),
+    meld: card.querySelector(".meld")?.textContent ?? null,
+    word: read(card.querySelector(".benefit")),
+    symbols: card.querySelector(".quest-icons") ? [...card.querySelectorAll(".quest-icons img")].map(pictureOf) : null,
+    marks: [...card.querySelectorAll("img.expansion-icon")].map(pictureOf),
+    lonely: lonely(card.querySelector(".ability")),
+  }));
+}
+
+const OF_THE_SET = CARDS.filter((card) => card.expansion === "dm");
+/** What the page shows of a card of the set, from the data and a language's file. */
+const held = (card, file) => {
+  const theirs = file?.cards[card.id] ?? {};
+  return {
+    name: card.name.toUpperCase(),
+    number: card.number ?? null,
+    ability: theirs.ability ?? card.ability,
+    meld: card.type === "meteorite" ? theirs.meld ?? card.meld : null,
+    word: card.type === "item" ? theirs.benefit ?? card.benefit : null,
+    symbols: card.type === "quest" ? [...card.conditions.split(", "), "RedArrow", ...card.benefit.split(", ")] : null,
+    marks: ["dm-expansion"],
+    lonely: [],
+  };
+};
+
+/** The whole list of the set on the page, in `code`. */
+async function wholeSet(page, code) {
+  await page.goto(`./?expansion=duel${code === "en" ? "" : `&lang=${code}`}`);
+  // The list shows its first cards and adds the rest near its end.
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await cards(page).count()).toBe(OF_THE_SET.length);
+  }).toPass();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => document.fonts.ready);
+  await pageAtRest(page);
+}
+
+for (const { code, file } of LANGUAGES)
+  test(`${code}: every card of the set shows its texts letter for letter, each symbol in its place, and no mark alone on a line`, async ({ page }) => {
+    await wholeSet(page, code);
+    // In a language every text of the set is the language's own.
+    if (file) for (const card of OF_THE_SET) expect(file.cards[card.id]?.ability, `${card.name} in ${code}`).toBeTruthy();
+    // By name: the list is in the page's own order, kind by kind.
+    const byName = (list) => Object.fromEntries(list.map((card) => [card.name, card]));
+    const shown = await page.evaluate(drawn);
+    expect(shown.length).toBe(OF_THE_SET.length);
+    expect(byName(shown)).toEqual(byName(OF_THE_SET.map((card) => held(card, file))));
+
+    // The check sees a mark under its symbol: with the line ended behind
+    // the symbols that are kept with their mark, each such mark is found.
+    await page.addStyleTag({ content: '.ability .keeps-next::after { content: "\\A"; white-space: pre; }' });
+    const now = await page.evaluate(drawn);
+    expect(now.filter((card) => card.lonely.length).map((card) => card.name)).toContain("SMITESTONE");
     expectHealthyPage(page);
   });
 

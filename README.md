@@ -50,7 +50,7 @@ npm run test:data
 ```
 
 This runs every `test/**/*.test.mjs` file. `test/data-contract.test.mjs`
-checks `src/assets/cards.json` and `src/assets/mechs.json` against what the app reads: required fields and allowed values for each card type and for mechs, ids that match each entry's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), and no unused image files. (`test/card-counts.test.mjs` checks the counts against the rulebooks and, for Duel of Meloch, against the set's card layouts; `test/duel-of-meloch.test.mjs` holds each card of that set to what its layout prints: name, kind, number, worker, symbols and coins, and the two location numbers a quest of the set prints.)
+checks `src/assets/cards.json` and `src/assets/mechs.json` against what the app reads: required fields and allowed values for each card type and for mechs, ids that match each entry's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), and no unused image files. (`test/card-counts.test.mjs` checks the counts against the rulebooks and, for Duel of Meloch, against the set's card layouts; `test/duel-of-meloch.test.mjs` holds each card of that set to what its layout prints: name, kind, number, worker, symbols and coins, the two location numbers a quest of the set prints, and every text, written out.)
 `test/fixtures/card-ids.json` records which card each id means. If a change
 to an existing id is intended (a corrected name, say), update it with
 `UPDATE_CARD_IDS=1 npm run test:data` and commit the file. Adding cards needs
@@ -70,12 +70,22 @@ search text shows each card that has it, however many there are. (The index
 gives a hundred matches where it is asked for no number, and "gain" and
 single letters have more.)
 
-`e2e/duel-of-meloch.spec.mjs` reads a card of each kind of Duel of Meloch on
-the page, at a desk's window and a phone's, in English and in every language
-of `e2e/languages.site.mjs`: the name, the number, the texts, the worker, the
-set's mark, and a quest's two location numbers inside their disc. It also
-checks the set in the panel and in the address (`?expansion=duel`), and that
-a link from before the set opens the list it opened.
+`e2e/duel-of-meloch.spec.mjs` reads every card of Duel of Meloch on the
+page, at a desk's window and a phone's, in English and in every language of
+`e2e/languages.site.mjs`: each card shows its name, its number and its texts
+letter for letter as the data and the language's file hold them, each symbol
+in its place, the set's mark, and no mark of a text on a line under the
+symbol it follows. A card of each kind is looked at more closely (the kind,
+the worker, the coins, a quest's two location numbers inside their disc). It
+also checks the set in the panel and in the address (`?expansion=duel`),
+that a link from before the set opens the list it opened, and that each mark
+of the panel takes a click at its middle on a first visit.
+
+`test/sentences.test.mjs` holds the sentences of a meteorite's ability
+(`src/card/sentences.mjs`): the card draws them one by one and ends the line
+in front of the meld mark, and no full stop is lost, however many sentences
+stand in front of that mark. (The card drew every second one only, which
+showed on the first meteorite with two.)
 
 **Browser smoke tests** (`e2e/`, Playwright) against the production build,
 served locally under `/expeditions/`, at 1280×800 and 390×844:
