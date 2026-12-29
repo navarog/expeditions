@@ -91,6 +91,17 @@
   height: 10cqw;
 }
 
+/* A quest and a meteorite have their right edge full: the location's disc
+   and the quest's symbols under it, the meteorite's bar. On those two the
+   icon stands at the left edge, as far from it, and under the row with the
+   meteorite's reward for a meld, whose symbols end 46cqw under the card's
+   inner edge. */
+.expansion-icon-left {
+  top: 48cqw;
+  right: auto;
+  left: 3.2cqw;
+}
+
 .core-icon {
   margin: -10px -5px -5px -10px;
 }
@@ -324,6 +335,12 @@
   font-size: 15cqw;
   border: #000000 1px solid;
   box-shadow: 0 0 5px rgba(0, 0, 0, 1);
+}
+
+/* Two location numbers, as a quest of Duel of Meloch prints them ("5/10"):
+   smaller letters, so that the longest pair stays inside the disc. */
+.location-pair {
+  font-size: 10cqw;
 }
 
 .type-icon {

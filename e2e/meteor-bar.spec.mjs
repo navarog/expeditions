@@ -58,13 +58,27 @@ const OVER_ENGLISH = 2;
 const shown = (page) => page.locator(".cards-container .card");
 
 /**
+ * The whole list on the page: it shows its first cards and adds the rest
+ * near its end, so a list longer than that is scrolled to its end first,
+ * and back to its top.
+ */
+async function wholeList(page, count) {
+  if ((await shown(page).count()) === count) return;
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await shown(page).count()).toBe(count);
+  }).toPass();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+/**
  * Every meteorite's bar on the page, by the layout, in px of the window: the
  * boxes of the text's lines, the emblem's lower edge and the strip's two
  * sides (from the bar's picture), the card's box, and the letter the text
  * is drawn in.
  */
 async function barsOf(page) {
-  await expect(shown(page)).toHaveCount(METEORITES.length);
+  await wholeList(page, METEORITES.length);
   await page.evaluate(() => document.fonts.ready);
   await pageAtRest(page);
   const bars = await page.evaluate(() => {
@@ -253,16 +267,33 @@ test("English: every meteorite's text is on one line in the strip of its bar, in
   expect(onEmblem(bars)).toEqual([]);
   expect(broken(bars)).toEqual([]);
   expect(outOfPlace(bars)).toEqual([]);
-  // The printed texts are not fitted: all are in the letter of the first.
+  // The printed texts of the base game are not fitted: all are in the
+  // letter of the first.
   const full = bars[0].letter;
   expect(full).toBeGreaterThan(SMALLEST);
+  const ofBase = new Set(METEORITES.filter((card) => card.expansion === "core").map((card) => card.number));
+  expect(ofBase.has(bars[0].number)).toBe(true);
   expect(
     said(
-      bars,
+      bars.filter((bar) => ofBase.has(bar.number)),
       (bar) => Math.abs(bar.letter - full) > NEAR / 10,
       (bar) => `a letter of ${bar.letter.toFixed(2)}, not ${full.toFixed(2)}`
     )
   ).toEqual([]);
+  // A later set prints texts that are longer than the strip in that
+  // letter. Those are drawn smaller, no smaller than the smallest, and the
+  // others of the set in the full letter.
+  const later = bars.filter((bar) => !ofBase.has(bar.number));
+  expect(tooSmall(later)).toEqual([]);
+  expect(
+    said(
+      later,
+      (bar) => bar.letter > full + NEAR / 10,
+      (bar) => `a letter of ${bar.letter.toFixed(2)}, over ${full.toFixed(2)}`
+    )
+  ).toEqual([]);
+  expect(later.filter((bar) => bar.letter < full - NEAR).length, "texts of a later set that are drawn smaller").toBeGreaterThan(0);
+  expect(later.filter((bar) => Math.abs(bar.letter - full) <= NEAR / 10).length, "texts of a later set in the full letter").toBeGreaterThan(0);
   expectHealthyPage(page);
 });
 
@@ -410,7 +441,11 @@ test("made-up texts up to twice as long as the longest that ships end under the 
   // one line, and one too long for that.
   const { bars, one, more } = await holds();
   expect(one.filter((bar) => Math.abs(bar.letter - full) <= NEAR / 10).length, "texts in the full letter").toBeGreaterThan(0);
-  expect(one.filter((bar) => bar.letter < full - NEAR && bar.text.length > LONGEST).length, "texts longer than any shipped one, drawn smaller on one line").toBeGreaterThan(0);
+  // (The longest text that ships is about as long as one line in the
+  // smallest letter holds, so a text drawn smaller on one line is not asked
+  // to be longer than it; the texts on more lines are.)
+  expect(one.filter((bar) => bar.letter < full - NEAR).length, "texts drawn smaller on one line").toBeGreaterThan(0);
+  expect(more.filter((bar) => bar.text.length > LONGEST).length, "texts longer than any shipped one, on more lines").toBeGreaterThan(0);
   expect(more.length, "texts too long for one line in the smallest letter").toBeGreaterThan(0);
 
   // A narrower window: the cards are of another width, and the texts are
@@ -488,7 +523,7 @@ for (const [told, where] of [
     });
     await page.goto(address, { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("lang", CODE);
-    await expect(shown(page)).toHaveCount(METEORITES.length);
+    await wholeList(page, METEORITES.length);
     await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loading");
     // The control: a text of the browser's own letters is longer, so texts
     // that are in the full letter with the font are drawn smaller without it.

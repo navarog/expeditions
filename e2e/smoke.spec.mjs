@@ -20,10 +20,10 @@ test("the page is not blank and cards render", async ({ page, context }) => {
   await expect(searchBox(page)).toBeVisible();
   // The first 30 cards are shown; infinite scroll adds more later.
   await expect(cards(page)).toHaveCount(30);
-  await expect(typeCounter(page, "Team Icon")).toHaveText("20");
-  await expect(typeCounter(page, "Item Icon")).toHaveText("30");
-  await expect(typeCounter(page, "Meteorite Icon")).toHaveText("25");
-  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(typeCounter(page, "Team Icon")).toHaveText("22");
+  await expect(typeCounter(page, "Item Icon")).toHaveText("40");
+  await expect(typeCounter(page, "Meteorite Icon")).toHaveText("35");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("50");
   await expect(mechCounter(page)).toHaveText("7mechs");
   await imagesSettled(page);
   // Nothing was asked of another host.
@@ -53,7 +53,7 @@ test("a nonsense search shows no cards and zero counts", async ({ page }) => {
 test("the card type filter narrows the list to quests", async ({ page }) => {
   // A click on a counter shows its kind alone (e2e/count-chips.spec.mjs).
   await typeCounter(page, "Quest Icon").click();
-  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("50");
   await expect(cards(page)).toHaveCount(30);
   // The quest count and the number of cards read the same before the clicks
   // take effect, so the types themselves are waited for.
@@ -63,7 +63,8 @@ test("the card type filter narrows the list to quests", async ({ page }) => {
 
 test("the expansion filter narrows the list to Gears of Corruption", async ({ page }) => {
   await openFilters(page);
-  await page.getByAltText("core expansion", { exact: true }).click();
+  await page.locator("#panel1-content").getByAltText("core expansion", { exact: true }).click();
+  await page.locator("#panel1-content").getByAltText("dm expansion", { exact: true }).click();
   await expect(typeCounter(page, "Team Icon")).toHaveText("8");
   await expect(typeCounter(page, "Item Icon")).toHaveText("5");
   await expect(typeCounter(page, "Meteorite Icon")).toHaveText("0");
@@ -72,6 +73,21 @@ test("the expansion filter narrows the list to Gears of Corruption", async ({ pa
   // 13 cards and the 2 new mech mats.
   await expect(cards(page)).toHaveCount(15);
   await expect(cards(page).locator("img.expansion-icon")).toHaveCount(15);
+  expectHealthyPage(page);
+});
+
+test("the expansion filter narrows the list to Duel of Meloch", async ({ page }) => {
+  await openFilters(page);
+  await page.locator("#panel1-content").getByAltText("core expansion", { exact: true }).click();
+  await page.locator("#panel1-content").getByAltText("gc expansion", { exact: true }).click();
+  await expect(typeCounter(page, "Team Icon")).toHaveText("2");
+  await expect(typeCounter(page, "Item Icon")).toHaveText("10");
+  await expect(typeCounter(page, "Meteorite Icon")).toHaveText("10");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("10");
+  await expect(mechCounter(page)).toHaveText("0mechs");
+  // The set has no mech mat. The first 30 of its 32 cards are shown.
+  await expect(cards(page)).toHaveCount(30);
+  await expect(cards(page).locator("img.expansion-icon")).toHaveCount(30);
   expectHealthyPage(page);
 });
 

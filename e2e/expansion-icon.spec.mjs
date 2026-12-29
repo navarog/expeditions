@@ -1,12 +1,14 @@
 // The expansion's icon on its card (".expansion-icon" in src/card/Card.css).
 // Every card and mech mat that is not of the base game draws its
-// expansion's icon, "GC" for Gears of Corruption. The icon is a part that is
-// placed on the card, so it stands where the card's own box says, and it
-// has one place on every entry: at the right edge, under the type symbol.
+// expansion's icon, "GC" for Gears of Corruption and "DM" for Duel of
+// Meloch. The icon is a part that is placed on the card, so it stands where
+// the card's own box says: at the right edge, under the type symbol, and on
+// a quest and a meteorite, whose right edge is full, at the left edge.
 //
-// For English and for every language the site ships (the list of
-// e2e/languages.site.mjs, so a language that is added later is looked at
-// too), on the list with the expansion alone, each entry of the expansion
+// For each expansion (the words of its address in src/search/address.mjs,
+// so one that is added later is looked at too), for English and for every
+// language the site ships (the list of e2e/languages.site.mjs, the same),
+// on the list with the expansion alone, each entry of the expansion
 // has one icon, inside its own card, with nothing of the card on it; its box
 // keeps a pixel from the box of every other symbol of the card (the worker,
 // the type symbol, the coin, the symbols in a text), from every line of
@@ -22,12 +24,15 @@
 import { readFileSync } from "node:fs";
 import { test, expect, expectHealthyPage, pageAtRest } from "./fixtures.mjs";
 import ships from "./languages.site.mjs";
+import { GROUPS } from "../src/search/address.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-// The entries that draw an icon: those that are not of the base game.
-const OF_AN_EXPANSION = [...JSON.parse(read("src/assets/cards.json")), ...JSON.parse(read("src/assets/mechs.json"))].filter(
-  (entry) => entry.expansion !== "core"
-);
+// The entries that draw an icon: those that are not of the base game, by
+// the expansion's word in the address.
+const ENTRIES = [...JSON.parse(read("src/assets/cards.json")), ...JSON.parse(read("src/assets/mechs.json"))];
+const EXPANSIONS = Object.entries(GROUPS.find((group) => group.param === "expansion").values)
+  .filter(([key]) => key !== "core")
+  .map(([key, word]) => ({ word, entries: ENTRIES.filter((entry) => entry.expansion === key) }));
 // The tag a language's page has (`language` in its file, which is data and no code).
 const tagOf = (code) => JSON.parse(read(`public/i18n/${code}.js`).replace(/^export default /, "").replace(/;\n$/, "")).language;
 const LANGUAGES = [{ code: "en", tag: "en" }, ...ships.languages.map(({ code }) => ({ code, tag: tagOf(code) }))];
@@ -106,11 +111,22 @@ function faults() {
 
 const sentences = (found) => found.map(({ name, what }) => `${name}: ${what}`);
 
+test("the data has entries of every expansion the address names", () => {
+  expect(EXPANSIONS.map(({ word }) => word)).toEqual(["gears", "duel"]);
+  for (const { word, entries } of EXPANSIONS) expect(entries.length, word).toBeGreaterThan(0);
+});
+
+for (const { word, entries: OF_AN_EXPANSION } of EXPANSIONS)
 for (const { code, tag } of LANGUAGES)
-  test(`${code}: every entry of the expansion has its icon on its own card, clear of the card's symbols and texts`, async ({ page }) => {
-    await page.goto(`./?expansion=gears${code === "en" ? "" : `&lang=${code}`}`);
+  test(`${word}, ${code}: every entry of the expansion has its icon on its own card, clear of the card's symbols and texts`, async ({ page }) => {
+    await page.goto(`./?expansion=${word}${code === "en" ? "" : `&lang=${code}`}`);
     await expect(page.locator("html")).toHaveAttribute("lang", tag);
-    await expect(cards(page)).toHaveCount(OF_AN_EXPANSION.length);
+    // The list shows its first cards and adds the rest near its end.
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      expect(await cards(page).count()).toBe(OF_AN_EXPANSION.length);
+    }).toPass();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.locator("img.expansion-icon")).toHaveCount(OF_AN_EXPANSION.length);
     await page.evaluate(() => document.fonts.ready);
     await pageAtRest(page);

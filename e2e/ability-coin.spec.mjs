@@ -61,6 +61,20 @@ const shown = (page) => page.locator(".cards-container .card");
 const letters = (text) => text.replace(/\[[^\]]*\]/g, "");
 
 /**
+ * The whole list on the page: it shows its first cards and adds the rest
+ * near its end, so a list longer than that is scrolled to its end first,
+ * and back to its top.
+ */
+async function wholeList(page, count) {
+  if ((await shown(page).count()) === count) return;
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await shown(page).count()).toBe(count);
+  }).toPass();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+/**
  * The ability of every item on the page, by the layout, in px of the
  * window: its lines (each as wide as its letters and as high as the line
  * about their middle, with what it begins with), its symbols, the room for
@@ -68,7 +82,7 @@ const letters = (text) => text.replace(/\[[^\]]*\]/g, "");
  * card's other parts.
  */
 async function abilitiesOf(page, count = ITEMS.length) {
-  await expect(shown(page)).toHaveCount(count);
+  await wholeList(page, count);
   await page.evaluate(() => document.fonts.ready);
   await pageAtRest(page);
   return page.evaluate(() => {

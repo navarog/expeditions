@@ -8,8 +8,10 @@ const MeteoriteCard = ({ data, t }) => {
   // The text on the bar is as printed in English. In another language it
   // may be longer than the strip under the emblem, and is fitted to it
   // (useBarFit.js); not where it is the English text on that page, on the
-  // visitor's wish or because the language has none.
-  const fitted = lookupFor(data, "meld", t).language !== ENGLISH;
+  // visitor's wish or because the language has none. The English texts of
+  // the base game all have their room and are drawn as they always were;
+  // some of a later set are longer than the strip, so those are fitted too.
+  const fitted = lookupFor(data, "meld", t).language !== ENGLISH || data.expansion !== "core";
   const meld = useBarFit(data.meld, fitted);
   return (
     <div className="card">
@@ -62,7 +64,7 @@ const MeteoriteCard = ({ data, t }) => {
           <div>{renderImagesInText(data.ability, lookupFor(data, "ability", t), true)}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
+      {data.expansion !== "core" && <img className="expansion-icon expansion-icon-left" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>
   );
 };

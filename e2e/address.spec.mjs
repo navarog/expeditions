@@ -12,7 +12,8 @@ const typeCounter = (page, alt) =>
   page.locator(".search-count").filter({ has: page.getByAltText(alt, { exact: true }) });
 // The mech counter has a "mech"/"mechs" label instead of an icon.
 const mechCounter = (page) => page.locator(".search-count").filter({ hasText: /mechs?$/ });
-const expansion = (page, name) => page.getByAltText(`${name} expansion`, { exact: true });
+// An expansion's mark in the panel (a card of an expansion has the same mark).
+const expansion = (page, name) => page.locator("#panel1-content").getByAltText(`${name} expansion`, { exact: true });
 const sisterLinks = (page) => page.locator(".site-links a");
 const params = (page) => Object.fromEntries(new URL(page.url()).searchParams);
 // The address and the list follow a click, a reload or Back a moment later,
@@ -29,19 +30,20 @@ const shownList = async (page) => {
 const expectList = (page, expected) =>
   expect.poll(() => listNow(page), { message: "the list on screen" }).toEqual(expected);
 
-// Leaves the quests of the base game: a click on the quest counter, and
-// Gears of Corruption off in the panel.
+// Leaves the quests of the base game and of Duel of Meloch: a click on the
+// quest counter, and Gears of Corruption off in the panel. (Gears of
+// Corruption has no quest, so the list is the same and the address is not.)
 async function onlyBaseQuests(page) {
   await typeCounter(page, "Quest Icon").click();
   await openFilters(page);
   await expansion(page, "gc").click();
 }
-const BASE_QUESTS = { kind: "quest", expansion: "base" };
+const BASE_QUESTS = { kind: "quest", expansion: "base,duel" };
 
 async function expectBaseQuests(page) {
   await expect(cards(page)).toHaveCount(30);
   await expect(cards(page).locator(".type")).toHaveText(Array(30).fill("quest"));
-  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("50");
   // A counter whose kind is not in the list has the class "out".
   await expect(typeCounter(page, "Team Icon")).toHaveClass(/\bout\b/);
   await expect(typeCounter(page, "Quest Icon")).not.toHaveClass(/\bout\b/);
@@ -74,6 +76,7 @@ test.describe("changing the view on the page", () => {
     await openFilters(page);
     await expect(expansion(page, "core")).not.toHaveClass(/disabled/);
     await expect(expansion(page, "gc")).toHaveClass(/disabled/);
+    await expect(expansion(page, "dm")).not.toHaveClass(/disabled/);
     expectHealthyPage(page);
   });
 
@@ -118,10 +121,10 @@ test.describe("changing the view on the page", () => {
     const onlyItems = await shownList(page);
     await openFilters(page);
     await expansion(page, "core").click();
-    await expectParams(page, { kind: "item", expansion: "gears" });
-    expect(new URL(page.url()).search).toBe("?kind=item&expansion=gears");
-    // The five items of Gears of Corruption.
-    await expect(cards(page)).toHaveCount(5);
+    await expectParams(page, { kind: "item", expansion: "gears,duel" });
+    expect(new URL(page.url()).search).toBe("?kind=item&expansion=gears,duel");
+    // The five items of Gears of Corruption and the ten of Duel of Meloch.
+    await expect(cards(page)).toHaveCount(15);
 
     await page.goBack();
     await expectParams(page, { kind: "item" });
@@ -139,9 +142,9 @@ test.describe("changing the view on the page", () => {
     await expectList(page, onlyItems);
 
     await page.goForward();
-    await expectParams(page, { kind: "item", expansion: "gears" });
+    await expectParams(page, { kind: "item", expansion: "gears,duel" });
     await expect(expansion(page, "core")).toHaveClass(/disabled/);
-    await expect(cards(page)).toHaveCount(5);
+    await expect(cards(page)).toHaveCount(15);
     expectHealthyPage(page);
   });
 
@@ -214,7 +217,7 @@ test("Back from the first view leaves the site as before", async ({ page }) => {
 
 test("Back from an address that was tidied leaves the site too", async ({ page }) => {
   await page.goto("about:blank");
-  await page.goto("./?kind=quest&kind=mech&expansion=base,gears");
+  await page.goto("./?kind=quest&kind=mech&expansion=base,gears,duel");
   await expectParams(page, { kind: "quest" });
   await expect(cards(page).first()).toBeVisible();
   await page.goBack();
@@ -278,8 +281,8 @@ test("a link to a filtered view shows that list from the start, never the full o
 test("a broken address shows the full list and is tidied; parameters of others stay", async ({ page }) => {
   await page.goto("./?kind=dragon&utm_source=bgg&expansion=,,&sort=name&find=");
   await expect(cards(page)).toHaveCount(30);
-  await expect(typeCounter(page, "Team Icon")).toHaveText("20");
-  await expect(typeCounter(page, "Quest Icon")).toHaveText("40");
+  await expect(typeCounter(page, "Team Icon")).toHaveText("22");
+  await expect(typeCounter(page, "Quest Icon")).toHaveText("50");
   await expect(mechCounter(page)).toHaveText("7mechs");
   await expect.poll(() => new URL(page.url()).search).toBe("?utm_source=bgg&sort=name");
   // A change of view goes behind them.
