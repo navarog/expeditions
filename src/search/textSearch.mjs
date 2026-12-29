@@ -15,11 +15,17 @@ export function createIndex() {
   });
 }
 
+// FlexSearch hands back at most 100 matches for each field unless it is
+// told a number. The site lists more entries than that, and a short text
+// ("e", "gain") is in most of them: without a number of its own the list
+// left some out. No list of this site comes near this one.
+const EVERY_MATCH = 100000;
+
 /** The ids of everything in `cardIndex` that matches `text`. */
 export const searchIds = (cardIndex, text) => [
   ...new Set(
     cardIndex
-      .search(text)
+      .search(text, { limit: EVERY_MATCH })
       .reduce((acc, item) => [...acc, ...item.result], [])
   ),
 ];
