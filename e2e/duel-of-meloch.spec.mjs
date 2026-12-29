@@ -15,9 +15,14 @@
 // panel, a click on the two others leaves the set alone under
 // `?expansion=duel`, a reload keeps it, and a link from before the set
 // (`?expansion=base`, `?expansion=gears`) opens the list it opened.
+//
+// A first visit, with the line that offers the visitor's language on the
+// page: each of the three marks of the panel takes a click, or a finger, at
+// its middle, at a desk's window, a narrower one and a phone's.
 import { readFileSync } from "node:fs";
 import { test, expect, expectHealthyPage, openFilters, pageAtRest } from "./fixtures.mjs";
 import ships from "./languages.site.mjs";
+import { browserAsksFor } from "./made-up-language.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const CARDS = JSON.parse(read("src/assets/cards.json"));
@@ -214,3 +219,55 @@ test("a link from before the set opens the list it opened", async ({ page }) => 
   await expect(cards(page)).toHaveCount(2);
   expectHealthyPage(page);
 });
+
+// A first visit of a browser that asks for a language the site ships: the
+// line that offers it stands between the search panel and the cards.
+for (const size of [
+  { width: 1280, height: 800 },
+  { width: 1000, height: 800 },
+  { width: 390, height: 844 },
+])
+  test(`on a first visit at ${size.width}x${size.height} each set's mark in the panel takes a click at its middle`, async ({ page }, testInfo) => {
+    test.skip(!ships.switch || !ships.languages.length, "the site offers no language");
+    await page.setViewportSize(size);
+    await browserAsksFor(page, [ships.languages[0].code, "en"]);
+    await page.goto("./");
+    await expect(cards(page).first()).toBeVisible();
+    await expect(page.locator(".first-visit")).toBeVisible();
+    await openFilters(page);
+    await expect(page.locator(".first-visit")).toBeVisible();
+
+    const hit = async (locator) => {
+      expect(await locator.count()).toBe(1);
+      await locator.scrollIntoViewIfNeeded();
+      const box = await locator.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const onTop = await locator.evaluate((element, [px, py]) => element === document.elementFromPoint(px, py), [x, y]);
+      expect(onTop, `the mark is what is at its own middle (${Math.round(x)}, ${Math.round(y)})`).toBe(true);
+      if (testInfo.project.use.hasTouch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+    };
+
+    // Each mark takes its set out of the list, and the next click of the
+    // same mark brings it back.
+    const counts = { core: "12", gc: "8", dm: "2" };
+    for (const key of ["core", "gc", "dm"]) {
+      await hit(set(page, key));
+      await expect(set(page, key)).toHaveClass(/disabled/);
+      await expect(chip(page, "Team Icon")).toHaveText(String(22 - Number(counts[key])));
+      await hit(set(page, key));
+      await expect(set(page, key)).not.toHaveClass(/disabled/);
+      await expect(chip(page, "Team Icon")).toHaveText("22");
+    }
+    // The line is still there: no click went to it, and none chose a language.
+    await expect(page.locator(".first-visit")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    // The check sees: with something laid over the panel, a mark is not
+    // what is at its own middle.
+    await page.addStyleTag({ content: '#panel1-content { position: relative; } #panel1-content::after { content: ""; position: absolute; inset: 0; }' });
+    const box = await set(page, "dm").boundingBox();
+    expect(await set(page, "dm").evaluate((element, [px, py]) => element === document.elementFromPoint(px, py), [box.x + box.width / 2, box.y + box.height / 2])).toBe(false);
+    expectHealthyPage(page);
+  });
