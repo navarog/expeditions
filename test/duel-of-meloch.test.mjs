@@ -59,6 +59,45 @@ const PRINTED = [
   ["125", "The Eye of Torus", "item", "Red", "Guile", null, "Vanquish", null, 4, null],
 ];
 
+// Every text of the 32 faces, written out: the ability, and for a meteorite
+// the text up its bar. A picture set inside a text is written the way the
+// site names it ("[Guile]"); the apostrophes and quotation marks are the
+// printed ones. By the printed number, the two starting cards by name.
+const TEXTS = [
+  ["Nikte", "Refresh all other workers OR Solve; if you Solve, gain the core value of all your solved quests."],
+  ["Nohoch", "Pay [Coin] to gain your location’s top corruption OR Vanquish; if this Vanquish removes the location’s final corruption, you may gain the revealed benefit."],
+  ["096", "Whenever you Solve, you may then refresh. If you do, gain $1 per solved quest."],
+  ["097", "After you Boast, gain $1 per star you have placed (total)."],
+  ["098", "Whenever you Meld, all opponents decrease each token on tracks by 1."],
+  ["099", "Peek at the top 2 cards of any deck, then gain 1 of them. [Meld-2] Trash a map to gain its bonus.", "Gain $1 per meteorite you control (max $3)."],
+  ["100", "Gather OR discard a card to Boast. [Meld-2] Gain the top card of any deck.", "Gain $1 per star you have placed."],
+  ["101", "Gain a card from the sweep pile to your hand. [Meld-2] Sweep up to 2 cards.", "Gain $4 if the sweep pile is empty; otherwise gain $2."],
+  ["102", "Trash a corruption to gain coins equal to its value OR trash a map to gain $2."],
+  ["103", "Gain [Guile] per star you have placed and [Power] per star you haven’t placed."],
+  ["104", "Gain a card from the sweep pile to your hand. You may trash a corruption to gain the card’s core value and activate its ability."],
+  ["105", "Whenever you Vanquish, all opponents first decrease each token on tracks by 1."],
+  ["106", "Whenever you Gather, you may discard a card to treat “/” as “+”."],
+  ["107", "Vanquish. If you do, gain $1. [Meld-2] If you trash a worker, gain [Guile] [Power].", "Gain $1 per corruption (max $3)."],
+  ["108", "Gain a face-up card or the top card of any deck. [Meld-2] Sweep up to 2 cards; gain [Guile] each.", "Gain $1 per different color of cards you control."],
+  ["109", "Gain the top card of any deck, then you may Vanquish."],
+  ["110", "Upgrade. For each placed worker, gain either [Guile] or $1."],
+  ["111", "Move. If you do, gain the top card of any deck."],
+  ["112", "Discard 2 cards to gain 2 face-up cards. [Meld-2] Trash a card to gain $4.", "Gain $1 per active card with a worker on it (max 3)."],
+  ["113", "Whenever you Gather, you may choose one benefit to gain again."],
+  ["114", "Boast if you have at least 2 map tokens OR trash a map token to gain a face-up card to your hand."],
+  ["115", "Gain 2 face-up cards, then trash 1 card. [Meld-2] Trash a worker to Boast.", "Gain $3 if you have 3 or fewer workers."],
+  ["116", "Whenever you Solve, you may sweep up to 3 cards. Gain the core value of each swept card."],
+  ["117", "Gain [Guile] per card in your active row OR gain [Power] per card in your hand."],
+  ["118", "Gain 1 face-up card, then rescue 1 card. [Meld-2] Gain [Guile] per card in hand.", "Trash a card you control to gain $3."],
+  ["119", "After you Boast, gain $1 per map token."],
+  ["120", "Meld. Then, if you have at least 3 corruption, gain a worker."],
+  ["121", "Move OR trash a card to Boast. [Meld-2] Gain [Power] per glory.", "Trash 1 corruption to gain $4."],
+  ["122", "Whenever you Meld, either rescue 1 card or gain 1 map token from the supply (no bonus)."],
+  ["123", "Refresh all workers OR Vanquish. If there is no corruption here, gain any benefit here."],
+  ["124", "Vanquish, then gain a face-up card. [Meld-2] Refresh and gain $1.", "Trash up to 2 map tokens to gain $2 for each."],
+  ["125", "Whenever you Vanquish, gain 1 worker matching the color of a card you control."],
+];
+
 test("each card of the set says what its face prints", () => {
   assert.deepEqual(
     set.map((card) => [card.number, card.name, card.type, card.worker, card.core, card.conditions, card.benefit, card.location, card.coins, card.team]),
@@ -81,15 +120,15 @@ test("a quest of the set keeps its two location numbers as printed, and every ot
   assert.deepEqual(set.filter((card) => card.type === "quest").map((card) => card.location), ["1/6", "2/7", "3/8", "4/9", "5/10", "4/6", "5/9", "2/10", "3/7", "1/8"]);
 });
 
-test("the texts say what the faces print, with the pictures in a text as the site names them", () => {
-  const by = (number) => set.find((card) => card.number === number);
-  assert.equal(by("096").ability, "Whenever you Solve, you may then refresh. If you do, gain $1 per solved quest.");
-  assert.equal(by("106").ability, "Whenever you Gather, you may discard a card to treat “/” as “+”.");
-  assert.equal(by("107").ability, "Vanquish. If you do, gain $1. [Meld-2] If you trash a worker, gain [Guile] [Power].");
-  assert.equal(by("107").meld, "Gain $1 per corruption (max $3).");
-  assert.equal(by("103").ability, "Gain [Guile] per star you have placed and [Power] per star you haven’t placed.");
-  assert.equal(by("120").name, "Free the Workers from Meloch’s Influence");
-  assert.equal(set.find((card) => card.name === "Nohoch").ability, "Pay [Coin] to gain your location’s top corruption OR Vanquish; if this Vanquish removes the location’s final corruption, you may gain the revealed benefit.");
+test("every text of the set says what its face prints, with the pictures in a text as the site names them", () => {
+  assert.deepEqual(
+    set.map((card) => (card.type === "meteorite" ? [card.number ?? card.name, card.ability, card.meld] : [card.number ?? card.name, card.ability])),
+    TEXTS
+  );
+  assert.equal(TEXTS.filter((row) => row.length === 3).length, 10);
+  // No other card text of the set: a quest and a starting card have the
+  // ability alone, an item its word beside it (in the table above).
+  for (const card of set) if (card.type !== "meteorite") assert.ok(!card.meld, card.name);
   // Every picture named in a text has its icon.
   for (const card of set)
     for (const [, name] of `${card.ability} ${card.type === "item" ? card.benefit : ""}`.matchAll(/\[(.*?)\]/g))

@@ -33,14 +33,14 @@ const expectList = (page, expected) =>
 // Leaves the quests of the base game and of Duel of Meloch: a click on the
 // quest counter, and Gears of Corruption off in the panel. (Gears of
 // Corruption has no quest, so the list is the same and the address is not.)
-async function onlyBaseQuests(page) {
+async function questsWithoutGears(page) {
   await typeCounter(page, "Quest Icon").click();
   await openFilters(page);
   await expansion(page, "gc").click();
 }
-const BASE_QUESTS = { kind: "quest", expansion: "base,duel" };
+const QUESTS_WITHOUT_GEARS = { kind: "quest", expansion: "base,duel" };
 
-async function expectBaseQuests(page) {
+async function expectQuestsWithoutGears(page) {
   await expect(cards(page)).toHaveCount(30);
   await expect(cards(page).locator(".type")).toHaveText(Array(30).fill("quest"));
   await expect(typeCounter(page, "Quest Icon")).toHaveText("50");
@@ -63,16 +63,16 @@ test.describe("changing the view on the page", () => {
   });
 
   test("a filtered view survives a reload", async ({ page }) => {
-    await onlyBaseQuests(page);
-    await expectParams(page, BASE_QUESTS);
-    await expectBaseQuests(page);
+    await questsWithoutGears(page);
+    await expectParams(page, QUESTS_WITHOUT_GEARS);
+    await expectQuestsWithoutGears(page);
     const before = await shownList(page);
     await pageAtRest(page);
     await page.reload();
     await expect(cards(page).first()).toBeVisible();
-    await expectParams(page, BASE_QUESTS);
+    await expectParams(page, QUESTS_WITHOUT_GEARS);
     await expectList(page, before);
-    await expectBaseQuests(page);
+    await expectQuestsWithoutGears(page);
     await openFilters(page);
     await expect(expansion(page, "core")).not.toHaveClass(/disabled/);
     await expect(expansion(page, "gc")).toHaveClass(/disabled/);
