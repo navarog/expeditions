@@ -12,7 +12,7 @@ const CONFIG = {
   fit: 0.86,
   maskableFit: 0.76,
   title: "Expeditions Card Search",
-  tagline: "All 115 cards. Unofficial fan site.",
+  tagline: "All 147 cards. Unofficial fan site.",
   font: "Liberation-Sans-Bold",
 };
 

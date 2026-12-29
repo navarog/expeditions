@@ -69,6 +69,7 @@ export default {
   "coin": "Münze",
   "companion": "Gefährte",
   "core expansion": "Grundspiel",
+  "dm expansion": "Duell von Meloch",
   "gc expansion": "Zahnräder der Verderbnis",
   "item": "Gegenstand",
   "item cards": "Gegenstandskarten",
@@ -170,6 +171,7 @@ export default {
   "WorkerYellow": "Gelber Arbeiter",
   "WorkerYellow-v2": "Gelber Arbeiter",
   "core-expansion": "Grundspiel",
+  "dm-expansion": "Duell von Meloch",
   "gc-expansion": "Zahnräder der Verderbnis"
  },
  "cards": {
@@ -1021,6 +1023,238 @@ export default {
    "m": [
     "ability",
     "note"
+   ]
+  },
+  "122": {
+   "ability": "Frische alle anderen Arbeiter auf ODER erfülle; wenn du erfüllst, erhalte den Grundwert aller deiner erfüllten Aufträge.",
+   "m": [
+    "ability"
+   ]
+  },
+  "123": {
+   "ability": "Bezahle [Coin], um die oberste Verderbnis an deinem Ort zu erhalten ODER bezwinge; wenn dieses Bezwingen die letzte Verderbnis des Ortes entfernt, darfst du den aufgedeckten Vorteil erhalten.",
+   "m": [
+    "ability"
+   ]
+  },
+  "124": {
+   "ability": "Jedes Mal, wenn du einen Auftrag erfüllst, darfst du danach auffrischen. Wenn du das tust, erhalte $1 pro erfüllten Auftrag.",
+   "benefit": "Erfülle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "125": {
+   "ability": "Nachdem du geprahlt hast, erhalte $1 pro Stern, den du platziert hast (insgesamt).",
+   "benefit": "Prahle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "126": {
+   "ability": "Jedes Mal, wenn du verschmilzt, senken alle Mitspieler jeden Marker auf den Leisten um 1.",
+   "benefit": "Verschmilz",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "127": {
+   "ability": "Sieh dir die obersten 2 Karten eines beliebigen Nachziehstapels an, dann erhalte 1 davon. [Meld-2] Entferne eine Landkarte aus dem Spiel, um ihren Bonus zu erhalten.",
+   "meld": "Erhalte $1 pro Meteorit, den du kontrollierst (max. $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "128": {
+   "ability": "Sammle ODER wirf eine Karte ab, um zu prahlen. [Meld-2] Erhalte die oberste Karte eines beliebigen Nachziehstapels.",
+   "meld": "Erhalte $1 pro Stern, den du platziert hast.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "129": {
+   "ability": "Erhalte eine Karte aus dem Aussortierstapel auf die Hand. [Meld-2] Sortiere bis zu 2 Karten aus.",
+   "meld": "Erhalte $4, wenn der Aussortierstapel leer ist, sonst $2.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "130": {
+   "ability": "Entferne eine Verderbnis aus dem Spiel, um Münzen in Höhe ihres Wertes zu erhalten ODER entferne eine Landkarte aus dem Spiel, um $2 zu erhalten.",
+   "m": [
+    "ability"
+   ]
+  },
+  "131": {
+   "ability": "Erhalte [Guile] pro Stern, den du platziert hast, und [Power] pro Stern, den du nicht platziert hast.",
+   "m": [
+    "ability"
+   ]
+  },
+  "132": {
+   "ability": "Erhalte eine Karte aus dem Aussortierstapel auf die Hand. Du darfst eine Verderbnis aus dem Spiel entfernen, um den Grundwert der Karte zu erhalten und ihre Fähigkeit zu aktivieren.",
+   "m": [
+    "ability"
+   ]
+  },
+  "133": {
+   "ability": "Jedes Mal, wenn du bezwingst, senken zuerst alle Mitspieler jeden Marker auf den Leisten um 1.",
+   "benefit": "Bezwinge",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "134": {
+   "ability": "Jedes Mal, wenn du sammelst, darfst du eine Karte abwerfen, um “/” als “+” zu behandeln.",
+   "benefit": "Sammle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "135": {
+   "ability": "Bezwinge. Wenn du das tust, erhalte $1. [Meld-2] Wenn du einen Arbeiter aus dem Spiel entfernst, erhalte [Guile] [Power].",
+   "meld": "Erhalte $1 pro Verderbnis (max. $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "136": {
+   "ability": "Erhalte eine offene Karte oder die oberste Karte eines beliebigen Nachziehstapels. [Meld-2] Sortiere bis zu 2 Karten aus; erhalte jeweils [Guile].",
+   "meld": "Erhalte $1 pro Farbe unter den Karten, die du kontrollierst.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "137": {
+   "ability": "Erhalte die oberste Karte eines beliebigen Nachziehstapels, dann darfst du bezwingen.",
+   "m": [
+    "ability"
+   ]
+  },
+  "138": {
+   "ability": "Verbessern. Erhalte für jeden eingesetzten Arbeiter entweder [Guile] oder $1.",
+   "m": [
+    "ability"
+   ]
+  },
+  "139": {
+   "ability": "Bewege dich. Wenn du das tust, erhalte die oberste Karte eines beliebigen Nachziehstapels.",
+   "m": [
+    "ability"
+   ]
+  },
+  "140": {
+   "ability": "Wirf 2 Karten ab, um 2 offene Karten zu erhalten. [Meld-2] Entferne eine Karte aus dem Spiel, um $4 zu erhalten.",
+   "meld": "Erhalte $1 pro aktive Karte mit Arbeiter darauf (max. 3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "141": {
+   "ability": "Jedes Mal, wenn du sammelst, darfst du einen Vorteil wählen, den du erneut erhältst.",
+   "benefit": "Sammle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "142": {
+   "ability": "Prahle, wenn du mindestens 2 Landkarten hast, ODER entferne eine Landkarte aus dem Spiel, um eine offene Karte auf die Hand zu erhalten.",
+   "m": [
+    "ability"
+   ]
+  },
+  "143": {
+   "ability": "Erhalte 2 offene Karten, dann entferne 1 Karte aus dem Spiel. [Meld-2] Entferne einen Arbeiter aus dem Spiel, um zu prahlen.",
+   "meld": "Erhalte $3, wenn du 3 oder weniger Arbeiter hast.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "144": {
+   "ability": "Jedes Mal, wenn du einen Auftrag erfüllst, darfst du bis zu 3 Karten aussortieren. Erhalte den Grundwert jeder aussortierten Karte.",
+   "benefit": "Erfülle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "145": {
+   "ability": "Erhalte [Guile] pro Karte in deiner aktiven Reihe ODER erhalte [Power] pro Karte auf deiner Hand.",
+   "m": [
+    "ability"
+   ]
+  },
+  "146": {
+   "ability": "Erhalte 1 offene Karte, dann rette 1 Karte. [Meld-2] Erhalte [Guile] pro Handkarte.",
+   "meld": "Entferne eine deiner Karten aus dem Spiel, um $3 zu erhalten.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "147": {
+   "ability": "Nachdem du geprahlt hast, erhalte $1 pro Landkarte.",
+   "benefit": "Prahle",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "148": {
+   "ability": "Verschmilz. Wenn du danach mindestens 3 Verderbnisse hast, erhalte einen Arbeiter.",
+   "m": [
+    "ability"
+   ]
+  },
+  "149": {
+   "ability": "Bewege dich ODER entferne eine Karte aus dem Spiel, um zu prahlen. [Meld-2] Erhalte [Power] pro Ruhm.",
+   "meld": "Entferne 1 Verderbnis aus dem Spiel, um $4 zu erhalten.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "150": {
+   "ability": "Jedes Mal, wenn du verschmilzt, rette entweder 1 Karte oder erhalte 1 Landkarte aus dem Vorrat (kein Bonus).",
+   "benefit": "Verschmilz",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "151": {
+   "ability": "Frische alle Arbeiter auf ODER bezwinge. Wenn es hier keine Verderbnis gibt, erhalte hier einen beliebigen Vorteil.",
+   "m": [
+    "ability"
+   ]
+  },
+  "152": {
+   "ability": "Bezwinge, dann erhalte eine offene Karte. [Meld-2] Frische auf und erhalte $1.",
+   "meld": "Entferne bis zu 2 Landkarten aus dem Spiel und erhalte je $2.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "153": {
+   "ability": "Jedes Mal, wenn du bezwingst, erhalte 1 Arbeiter in der Farbe einer Karte, die du kontrollierst.",
+   "benefit": "Bezwinge",
+   "m": [
+    "ability",
+    "benefit"
    ]
   }
  },

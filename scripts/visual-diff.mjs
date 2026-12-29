@@ -41,8 +41,15 @@ const VIEWS = [
     steps: async (page) => {
       await openFilters(page);
       await page.getByAltText("core expansion", { exact: true }).click();
+      // In a build with Duel of Meloch, that set is switched off too.
+      const duel = page.locator("#panel1-content").getByAltText("dm expansion", { exact: true });
+      if (await duel.count()) await duel.click();
     },
   },
+  // Duel of Meloch alone, by its link: a build from before the set shows
+  // the full list here.
+  { name: "duel-of-meloch-desktop", viewport: DESKTOP, query: "?expansion=duel" },
+  { name: "duel-of-meloch-phone", viewport: PHONE, query: "?expansion=duel" },
   { name: "no-results-desktop", viewport: DESKTOP, steps: (page) => searchBox(page).fill("qqzzxxvv") },
 ];
 

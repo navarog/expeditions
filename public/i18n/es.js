@@ -70,6 +70,7 @@ export default {
   "coin": "moneda",
   "companion": "compañero",
   "core expansion": "juego básico",
+  "dm expansion": "expansión Duelo de Meloch",
   "gc expansion": "expansión Engranajes de la Corrupción",
   "item": "objeto",
   "item cards": "cartas de objeto",
@@ -178,6 +179,7 @@ export default {
   "WorkerYellow": "Trabajador amarillo",
   "WorkerYellow-v2": "Trabajador amarillo",
   "core-expansion": "Juego básico",
+  "dm-expansion": "Expansión Duelo de Meloch",
   "gc-expansion": "Expansión Engranajes de la Corrupción"
  },
  "cards": {
@@ -1035,6 +1037,238 @@ export default {
    "m": [
     "ability",
     "note"
+   ]
+  },
+  "122": {
+   "ability": "Renueva todos los demás trabajadores O Resuelve; si resuelves, obtén el valor básico de todas tus misiones resueltas.",
+   "m": [
+    "ability"
+   ]
+  },
+  "123": {
+   "ability": "Paga [Coin] para obtener la corrupción superior de tu ubicación O Vence; si este Vencer elimina la última corrupción de la ubicación, puedes obtener el beneficio revelado.",
+   "m": [
+    "ability"
+   ]
+  },
+  "124": {
+   "ability": "Cada vez que Resuelvas, puedes renovar a continuación. Si lo haces, obtén $1 por cada misión resuelta.",
+   "benefit": "Resuelve",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "125": {
+   "ability": "Después de Alardear, obtén $1 por cada estrella que hayas colocado (en total).",
+   "benefit": "Alardea",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "126": {
+   "ability": "Cada vez que Fusiones, todos los rivales disminuyen en 1 cada ficha de los medidores.",
+   "benefit": "Fusiona",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "127": {
+   "ability": "Mira las 2 cartas superiores de cualquier mazo y, después, obtén 1 de ellas. [Meld-2] Elimina un mapa para obtener su bonificación.",
+   "meld": "Obtén $1 por cada meteorito que controles (máx. $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "128": {
+   "ability": "Recolecta O descarta una carta para Alardear. [Meld-2] Obtén la carta superior de cualquier mazo.",
+   "meld": "Obtén $1 por cada estrella que hayas colocado.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "129": {
+   "ability": "Obtén una carta de la pila de barrido a tu mano. [Meld-2] Barre hasta 2 cartas.",
+   "meld": "Obtén $4 si la pila de barrido está vacía; si no, obtén $2.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "130": {
+   "ability": "Elimina una corrupción para obtener monedas iguales a su valor O elimina un mapa para obtener $2.",
+   "m": [
+    "ability"
+   ]
+  },
+  "131": {
+   "ability": "Obtén [Guile] por cada estrella que hayas colocado y [Power] por cada estrella que no hayas colocado.",
+   "m": [
+    "ability"
+   ]
+  },
+  "132": {
+   "ability": "Obtén una carta de la pila de barrido a tu mano. Puedes eliminar una corrupción para obtener el valor básico de la carta y activar su habilidad.",
+   "m": [
+    "ability"
+   ]
+  },
+  "133": {
+   "ability": "Cada vez que venzas, todos los rivales primero disminuyen en 1 cada ficha de los medidores.",
+   "benefit": "Vence",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "134": {
+   "ability": "Cada vez que Recolectes, puedes descartar una carta para tratar “/” como “+”.",
+   "benefit": "Recolecta",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "135": {
+   "ability": "Vence. Si lo haces, obtén $1. [Meld-2] Si eliminas un trabajador, obtén [Guile] [Power].",
+   "meld": "Obtén $1 por cada corrupción (máx. $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "136": {
+   "ability": "Obtén una carta boca arriba o la carta superior de cualquier mazo. [Meld-2] Barre hasta 2 cartas; obtén [Guile] por cada una.",
+   "meld": "Obtén $1 por cada color entre las cartas que controles.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "137": {
+   "ability": "Obtén la carta superior de cualquier mazo y, después, puedes Vencer.",
+   "m": [
+    "ability"
+   ]
+  },
+  "138": {
+   "ability": "Mejora. Por cada trabajador colocado, obtén o bien [Guile] o bien $1.",
+   "m": [
+    "ability"
+   ]
+  },
+  "139": {
+   "ability": "Muévete. Si lo haces, obtén la carta superior de cualquier mazo.",
+   "m": [
+    "ability"
+   ]
+  },
+  "140": {
+   "ability": "Descarta 2 cartas para obtener 2 cartas boca arriba. [Meld-2] Elimina una carta para obtener $4.",
+   "meld": "Obtén $1 por cada carta activa con un trabajador (máx. 3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "141": {
+   "ability": "Cada vez que Recolectes, puedes elegir un beneficio para obtenerlo de nuevo.",
+   "benefit": "Recolecta",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "142": {
+   "ability": "Alardea si tienes al menos 2 mapas O elimina un mapa para obtener una carta boca arriba a tu mano.",
+   "m": [
+    "ability"
+   ]
+  },
+  "143": {
+   "ability": "Obtén 2 cartas boca arriba y, después, elimina 1 carta. [Meld-2] Elimina un trabajador para Alardear.",
+   "meld": "Obtén $3 si tienes 3 trabajadores o menos.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "144": {
+   "ability": "Cada vez que Resuelvas, puedes barrer hasta 3 cartas. Obtén el valor básico de cada carta barrida.",
+   "benefit": "Resuelve",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "145": {
+   "ability": "Obtén [Guile] por cada carta en tu fila activa O obtén [Power] por cada carta en tu mano.",
+   "m": [
+    "ability"
+   ]
+  },
+  "146": {
+   "ability": "Obtén 1 carta boca arriba y, después, rescata 1 carta. [Meld-2] Obtén [Guile] por cada carta en la mano.",
+   "meld": "Elimina una carta que controles para obtener $3.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "147": {
+   "ability": "Después de Alardear, obtén $1 por cada mapa.",
+   "benefit": "Alardea",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "148": {
+   "ability": "Fusiona. Después, si tienes al menos 3 corrupciones, obtén un trabajador.",
+   "m": [
+    "ability"
+   ]
+  },
+  "149": {
+   "ability": "Muévete O elimina una carta para Alardear. [Meld-2] Obtén [Power] por cada gloria.",
+   "meld": "Elimina 1 corrupción para obtener $4.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "150": {
+   "ability": "Cada vez que Fusiones, o bien rescata 1 carta o bien obtén 1 mapa de la reserva (sin bonificación).",
+   "benefit": "Fusiona",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "151": {
+   "ability": "Renueva todos los trabajadores O Vence. Si no hay corrupción aquí, obtén cualquier beneficio de aquí.",
+   "m": [
+    "ability"
+   ]
+  },
+  "152": {
+   "ability": "Vence y, después, obtén una carta boca arriba. [Meld-2] Renueva y obtén $1.",
+   "meld": "Elimina hasta 2 mapas para obtener $2 por cada uno.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "153": {
+   "ability": "Cada vez que venzas, obtén 1 trabajador del mismo color que una carta que controlas.",
+   "benefit": "Vence",
+   "m": [
+    "ability",
+    "benefit"
    ]
   }
  },

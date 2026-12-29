@@ -7,6 +7,9 @@
 //   Exp_Rulebook_r31.pdf (core game), page 1, "Components".
 //   Expansion/EXP_GC_Rulebook_r8.pdf (Gears of Corruption), page 2,
 //   "Components", and page 3, "Initial setup".
+// Duel of Meloch: the publisher's two card layouts, by their own names,
+//   DoM_StartingCards_r1 (2 card faces) and DoM_DiscoveryCards_r7 (30 card
+//   faces, numbered 096 to 125). No rulebook of the set was read.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -36,7 +39,20 @@ test("cards per set and type match the component lists", () => {
     // Not here yet: the 12 corruption cards, because no published file shows
     // all of them.
     gc: { character: 4, companion: 4, item: 5 },
+    // DoM_StartingCards_r1: one character and one companion, both with the
+    // team numeral XI. DoM_DiscoveryCards_r7: 10 items, 10 meteorites and
+    // 10 quests.
+    dm: { character: 1, companion: 1, item: 10, meteorite: 10, quest: 10 },
   });
+});
+
+test("the cards of Duel of Meloch carry the numbers their layout prints", () => {
+  // DoM_DiscoveryCards_r7: the 30 faces are numbered 096 to 125, each kind
+  // spread over the run. The two starting cards print no number.
+  const set = cards.filter((card) => card.expansion === "dm");
+  const numbered = set.filter((card) => card.number !== null);
+  assert.deepEqual(numbered.map((card) => card.number).sort(), Array.from({ length: 30 }, (_, at) => String(96 + at).padStart(3, "0")));
+  assert.deepEqual(set.filter((card) => card.number === null).map((card) => [card.name, card.type, card.team]), [["Nikte", "character", 11], ["Nohoch", "companion", 11]]);
 });
 
 test("Aether Mirror is the corrected card from Gears of Corruption", () => {
@@ -102,10 +118,13 @@ test("every icon a mech shows exists", () => {
 });
 
 test("ids are unique and match each entry's place in the list", () => {
-  // The app looks entries up by id, so cards, then mechs, must be numbered
-  // 0, 1, 2, ... without gaps.
-  const all = [...cards, ...mechs];
+  // The app looks entries up by id in one list of cards and mechs sorted by
+  // id (src/search/catalogue.js), so together they must be numbered
+  // 0, 1, 2, ... without gaps. The first 115 cards come before the mechs;
+  // a card added since comes after them.
+  const all = [...cards, ...mechs].sort((a, b) => a.id - b.id);
   assert.deepEqual(all.map((entry) => entry.id), all.map((_, index) => index));
+  assert.deepEqual(mechs.map((mech) => mech.id), [115, 116, 117, 118, 119, 120, 121]);
 });
 
 test("existing card ids are unchanged", () => {

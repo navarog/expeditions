@@ -6,6 +6,7 @@ import MeteoriteCard from "./MeteoriteCard";
 import QuestCard from "./QuestCard";
 import MechCard from "./MechCard";
 import { useT } from "../i18n/language";
+import { sentencesOf } from "./sentences.mjs";
 
 // `t` is the lookup of the language shown (src/i18n/i18n.mjs): it names
 // the symbols for those who cannot see them, and says where a sentence ends.
@@ -28,18 +29,18 @@ function renderImagesInText(text, t, splitSentences = false) {
       );
     } else {
       if (splitSentences) {
-        return part.split(t.sentenceEnd).map((sentence, index) => {
-          if (index % 2 === 1) {
-            return (
-              <span key={index}>
-                {t.sentenceEnd + sentence}
-                <br />
-              </span>
-            );
-          } else {
-            return sentence;
-          }
-        });
+        // Sentence by sentence, with the line's end behind the last one
+        // (src/card/sentences.mjs).
+        return sentencesOf(part, t.sentenceEnd).map(({ text, breaks }, index) =>
+          index === 0 ? (
+            text
+          ) : (
+            <span key={index}>
+              {text}
+              {breaks && <br />}
+            </span>
+          )
+        );
       }
 
       return part;

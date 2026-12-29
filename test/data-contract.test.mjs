@@ -28,7 +28,7 @@ const iconNames = new Set(
 
 const TYPES = ["character", "companion", "item", "meteorite", "quest"]; // Card.jsx and Search.jsx
 const STARTING = ["character", "companion"]; // StartingCard.jsx
-const EXPANSIONS = ["core", "gc"]; // Search.jsx expansion filter, <expansion>-expansion.webp
+const EXPANSIONS = ["core", "gc", "dm"]; // Search.jsx expansion filter, <expansion>-expansion.webp
 const CORES = ["Power", "Guile"]; // <core>-v2.webp
 const WORKERS = ["Yellow", "Blue", "Green", "Red", "Purple"]; // Worker<colour>-v2.webp
 
@@ -66,6 +66,10 @@ function textIcons(text) {
 
 /** QuestCard.jsx: location 1-6 is S, 7-13 is C, 14 and up is N. */
 const locationLetter = (n) => (n > 6 ? (n > 13 ? "N" : "C") : "S");
+/** A quest of Duel of Meloch prints two location numbers, kept as printed
+ * ("1/6"); QuestCard.jsx shows the pair and draws no part of the map. */
+const isLocationPair = (v) =>
+  typeof v === "string" && /^\d{1,2}\/\d{1,2}$/.test(v) && v.split("/").every((n) => Number(n) >= 1 && Number(n) <= 20);
 
 /** Every icon file a card needs, as the card components build the names. */
 function cardIcons(c) {
@@ -85,7 +89,8 @@ function cardIcons(c) {
     list(c.conditions).forEach((cond, i) => icons.push(`Meld-${i + 1}`, `${cond}-v2`));
   }
   if (c.type === "quest") {
-    icons.push(`Location-${locationLetter(c.location)}`, ...list(c.conditions), ...list(c.benefit));
+    if (!isLocationPair(c.location)) icons.push(`Location-${locationLetter(c.location)}`);
+    icons.push(...list(c.conditions), ...list(c.benefit));
   }
   return icons;
 }
@@ -187,8 +192,8 @@ test("quest cards have the fields QuestCard.jsx reads", () => {
   eachCard(
     "quest fields",
     (c) => [
-      !(isInt(c.location) && c.location >= 1 && c.location <= 20) &&
-        `location must be a whole number from 1 to 20, got ${c.location}`,
+      !((isInt(c.location) && c.location >= 1 && c.location <= 20) || isLocationPair(c.location)) &&
+        `location must be a whole number from 1 to 20, or two of them as "1/6", got ${c.location}`,
       !nonEmpty(c.conditions) && "conditions must be a non-empty string",
       // QuestCard splits benefit on ", " and would crash on null.
       !nonEmpty(c.benefit) && "benefit must be a non-empty string",

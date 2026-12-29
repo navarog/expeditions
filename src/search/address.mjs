@@ -33,7 +33,7 @@ export const GROUPS = [
   {
     key: "expansion",
     param: "expansion",
-    values: { core: "base", gc: "gears" },
+    values: { core: "base", gc: "gears", dm: "duel" },
   },
 ];
 

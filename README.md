@@ -50,7 +50,7 @@ npm run test:data
 ```
 
 This runs every `test/**/*.test.mjs` file. `test/data-contract.test.mjs`
-checks `src/assets/cards.json` and `src/assets/mechs.json` against what the app reads: required fields and allowed values for each card type and for mechs, ids that match each entry's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), and no unused image files. (`test/card-counts.test.mjs` checks the counts against the rulebooks.)
+checks `src/assets/cards.json` and `src/assets/mechs.json` against what the app reads: required fields and allowed values for each card type and for mechs, ids that match each entry's position, an icon file for every icon a card draws (including `[Icon]` tokens in card text), and no unused image files. (`test/card-counts.test.mjs` checks the counts against the rulebooks and, for Duel of Meloch, against the set's card layouts; `test/duel-of-meloch.test.mjs` holds each card of that set to what its layout prints: name, kind, number, worker, symbols and coins, the two location numbers a quest of the set prints, and every text, written out.)
 `test/fixtures/card-ids.json` records which card each id means. If a change
 to an existing id is intended (a corrected name, say), update it with
 `UPDATE_CARD_IDS=1 npm run test:data` and commit the file. Adding cards needs
@@ -64,6 +64,28 @@ a small letter. It also runs the page's search for what a visitor types
 instead (the keyboard's apostrophe, no apostrophe, the name of item 012 as
 one word) and fails if one of those cards is no longer shown.
 `e2e/names-as-printed.spec.mjs` checks the same titles in the browser.
+
+`test/search-every-match.test.mjs` holds the text search to every match: a
+search text shows each card that has it, however many there are. (The index
+gives a hundred matches where it is asked for no number, and "gain" and
+single letters have more.)
+
+`e2e/duel-of-meloch.spec.mjs` reads every card of Duel of Meloch on the
+page, at a desk's window and a phone's, in English and in every language of
+`e2e/languages.site.mjs`: each card shows its name, its number and its texts
+letter for letter as the data and the language's file hold them, each symbol
+in its place, the set's mark, and no mark of a text on a line under the
+symbol it follows. A card of each kind is looked at more closely (the kind,
+the worker, the coins, a quest's two location numbers inside their disc). It
+also checks the set in the panel and in the address (`?expansion=duel`),
+that a link from before the set opens the list it opened, and that each mark
+of the panel takes a click at its middle on a first visit.
+
+`test/sentences.test.mjs` holds the sentences of a meteorite's ability
+(`src/card/sentences.mjs`): the card draws them one by one and ends the line
+in front of the meld mark, and no full stop is lost, however many sentences
+stand in front of that mark. (The card drew every second one only, which
+showed on the first meteorite with two.)
 
 **Browser smoke tests** (`e2e/`, Playwright) against the production build,
 served locally under `/expeditions/`, at 1280×800 and 390×844:
@@ -145,7 +167,8 @@ differs between them.
 
 `test/address.test.mjs` and `e2e/address.spec.mjs` check the view in the
 address. The search text, the kinds the count chips choose and the expansions
-are kept in the query string (`?find=vanquish&kind=quest&expansion=base`), so
+are kept in the query string (`?find=vanquish&kind=quest&expansion=base`;
+the expansions are `base`, `gears` and `duel`), so
 a link shows the same list, a reload keeps it, and Back and Forward step
 through the changes. The data test covers writing and reading
 (`src/search/address.mjs`): every switch there and back, defaults left out,
@@ -229,12 +252,14 @@ read (`oklch()`, for one). `e2e/contrast.mjs` does the reading, and
 both are the same in the three React repos and pinned by
 `test/readable-text.test.mjs`.
 
-`e2e/expansion-icon.spec.mjs` checks the expansion's icon on the cards: in
-English and in every language of `e2e/languages.site.mjs`, each card and
-mech mat of an expansion has its icon inside its own card, a pixel or more
-from the card's other symbols and from every line of its texts.
-The icon stands at the card's right edge, under the type symbol
-(`.expansion-icon` in `src/card/Card.css`).
+`e2e/expansion-icon.spec.mjs` checks the expansion's icon on the cards: for
+each expansion, in English and in every language of
+`e2e/languages.site.mjs`, each card and mech mat of the expansion has its
+icon inside its own card, a pixel or more from the card's other symbols and
+from every line of its texts.
+The icon stands at the card's right edge, under the type symbol, and on a
+quest and a meteorite, whose right edge is full, at the left edge
+(`.expansion-icon` and `.expansion-icon-left` in `src/card/Card.css`).
 
 `e2e/ability-coin.spec.mjs` checks the end of an item's ability against the coin that lies on the lower right corner of its box: in English and in every language of `e2e/languages.site.mjs`, no line and no symbol of the ability is under the coin or its number, outside its box or the card, or on another part of the card.
 The text ends with room for the coin, and where the room does not fit behind the last word, the word goes to a new line with it (`.coin-room` and `.keeps-next` in `src/card/Card.css`, `src/card/lastWord.mjs`).
@@ -374,9 +399,9 @@ The site is in English and can be shown in three more languages:
 
 | Language | In English | Code | State | Card texts left in English |
 | --- | --- | --- | --- | --- |
-| Deutsch | German | `de` | shipped | 1 of 171 |
-| español | Spanish | `es` | shipped | 0 of 171 |
-| italiano | Italian | `it` | shipped | 0 of 171 |
+| Deutsch | German | `de` | shipped | 1 of 213 |
+| español | Spanish | `es` | shipped | 0 of 213 |
+| italiano | Italian | `it` | shipped | 0 of 213 |
 
 **Each is a machine translation that no person has read.** A script checked
 every text and a language model read it. The game's terms in each language
@@ -442,6 +467,16 @@ choice". A script took exactly those five lines out of each file, and no
 text came in. What the files are made from needs the same removal before
 they are made again.
 
+A third change was made on 29 Dec 2026, when the cards of Duel of Meloch
+came into the site. Each file got the texts of that set's 32 cards, under
+the ids 122 to 153: every card's ability, the text up each meteorite's bar
+and each item's benefit. It also got the set's name for its mark, among the
+interface's texts (`dm expansion`) and among the symbols' names
+(`dm-expansion`). All of them are a machine's translation that no person
+has read, and each card's entry names its texts in `m`, like the rest of
+the file. A script put them in and changed no line that was there. What the
+files are made from needs the same texts before they are made again.
+
 The rest of this section says how it works: the lookup, the files, the
 picker, what is kept, a first visit, the note on a card that says which of
 its texts are not the printed edition's, and the address.
@@ -494,10 +529,10 @@ site's name for a home screen (`manifest.json` and the tag beside it in
 `index.html`); the `<noscript>` line, which is shown only where no script
 runs; the names of the games; the Roman numeral of a team; and numbers.
 
-Words that are drawn in a picture stay as drawn in every language: BASE and
-GC on the two expansion icons (`src/assets/icons/core-expansion.webp` and
-`gc-expansion.webp`), under the search field and on every card of the
-expansion. Their `alt` texts are looked up.
+Words that are drawn in a picture stay as drawn in every language: BASE, GC
+and DM on the three expansion icons (`src/assets/icons/core-expansion.webp`,
+`gc-expansion.webp` and `dm-expansion.webp`), under the search field and on
+every card of an expansion. Their `alt` texts are looked up.
 
 **A language is a file**, `public/i18n/<code>.js`, named in the list
 `public/i18n/languages.js`. The browser fetches them with its own
@@ -854,6 +889,8 @@ The source code of this site is released under the [MIT licence](LICENSE).
 Expeditions, its card text, card names, icons and artwork belong to Stonemaier Games and are not covered by the MIT licence. In this repository that means the card data (`src/assets/cards.json` and `scripts/cards.xlsx`), the mech data (`src/assets/mechs.json`), the images in `src/assets/` and the PNG masters of the icons in `scripts/icons/`, and the icons and link-preview image in `public/`, which `scripts/make-icons.mjs` makes from those images and from a screenshot of the site. It also means the card texts in the language files (`public/i18n/de.js`, `public/i18n/es.js` and `public/i18n/it.js`): each of those files holds the site's own interface texts and Stonemaier Games' card texts, both in a machine translation that no person has read, and the wording is a machine's, not Stonemaier Games'. This is an unofficial fan project. Stonemaier Games publishes its fan-content rules on its [Wingspan Fan Creations page](https://stonemaiergames.com/games/wingspan/wingspan-fan-creations/). This is not an official Stonemaier product.
 
 The mech data comes from the rulebooks Stonemaier Games publishes for download on its [Expeditions rules page](https://stonemaiergames.com/games/expeditions/rules-faq/): the mech mats on page 1 of the Expeditions rulebook, and the mech cards with their starting power and guile on pages 4 and 7 of the Gears of Corruption rulebook.
+
+The cards of Duel of Meloch (the ids 122 to 153) are entered from Stonemaier Games' card layouts of the set, "DoM_StartingCards_r1" and "DoM_DiscoveryCards_r7": what each card prints, as data. The set's mark (`scripts/icons/dm-expansion.png`) is the hexagon and the letters of those layouts. No card art of the set is in this repository; the cards are drawn on the site's own background like every other.
 
 Credits:
 

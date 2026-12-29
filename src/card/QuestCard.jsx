@@ -10,8 +10,14 @@ const locationNames = (t) => ({
 });
 
 const QuestCard = ({ data, t }) => {
-  const locationLetter =
-    data.location > 6 ? (data.location > 13 ? "N" : "C") : "S";
+  // A quest of the base game prints one location number, and the part of
+  // the map it lies in follows from the number. A quest of Duel of Meloch
+  // prints two numbers ("1/6") and no part of the map: the data holds them
+  // as printed, and the card shows them so.
+  const twoLocations = typeof data.location === "string";
+  const locationLetter = twoLocations
+    ? null
+    : data.location > 6 ? (data.location > 13 ? "N" : "C") : "S";
 
   return (
     <div className="card">
@@ -36,13 +42,15 @@ const QuestCard = ({ data, t }) => {
             src={require(`../assets/icons/Quest.webp`)}
             alt={t("Quest")}
           />
-          <div className="location">{data.location}</div>
+          <div className={twoLocations ? "location location-pair" : "location"}>{data.location}</div>
           <div className="quest-icons">
-            <img
-              className="quest-location-icon"
-              src={require(`../assets/icons/Location-${locationLetter}.webp`)}
-              alt={locationNames(t)[locationLetter]}
-            />
+            {locationLetter && (
+              <img
+                className="quest-location-icon"
+                src={require(`../assets/icons/Location-${locationLetter}.webp`)}
+                alt={locationNames(t)[locationLetter]}
+              />
+            )}
             {data.conditions.split(", ").map((condition, index) => (
               <img
                 className="quest-icon"
@@ -78,7 +86,7 @@ const QuestCard = ({ data, t }) => {
           <div>{renderImagesInText(data.ability, lookupFor(data, "ability", t))}</div>
         </div>
       </div>
-      {data.expansion !== "core" && <img className="expansion-icon" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
+      {data.expansion !== "core" && <img className="expansion-icon expansion-icon-left" src={require(`../assets/icons/${data.expansion}-expansion.webp`)} alt={expansionName(t, data.expansion)}/>}
     </div>
   );
 };
