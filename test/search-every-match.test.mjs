@@ -2,7 +2,8 @@
 // FlexSearch hands back at most 100 matches for each field unless it is told
 // a number, and a short text is in more entries than that: before the search
 // named a number of its own, "e" showed 118 of the 122 entries the site had
-// then. Run with `npm run test:data`.
+// then, and "gain" 103 of 106: it left out Recon Drone, Repair a Damaged Mech and Mox (the entries
+// with the ids 31, 71 and 103). Run with `npm run test:data`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
