@@ -70,6 +70,7 @@ export default {
   "coin": "moneta",
   "companion": "compagno",
   "core expansion": "espansione base",
+  "dm expansion": "espansione DM",
   "gc expansion": "espansione GC",
   "item": "oggetto",
   "item cards": "carte oggetto",
@@ -178,6 +179,7 @@ export default {
   "WorkerYellow": "Lavoratore giallo",
   "WorkerYellow-v2": "Lavoratore giallo",
   "core-expansion": "Espansione base",
+  "dm-expansion": "Espansione DM",
   "gc-expansion": "Espansione GC"
  },
  "cards": {
@@ -1035,6 +1037,238 @@ export default {
    "m": [
     "ability",
     "note"
+   ]
+  },
+  "122": {
+   "ability": "Ripristina tutti gli altri lavoratori OPPURE Risolvi; se Risolvi, ottieni il valore base di tutte le tue missioni risolte.",
+   "m": [
+    "ability"
+   ]
+  },
+  "123": {
+   "ability": "Paga [Coin] per ottenere la corruzione in cima al tuo luogo OPPURE Sconfiggi; se questo Sconfiggere rimuove l'ultima corruzione del luogo, puoi ottenere il beneficio rivelato.",
+   "m": [
+    "ability"
+   ]
+  },
+  "124": {
+   "ability": "Ogni volta che Risolvi, puoi poi ripristinare. Se lo fai, ottieni $1 per ogni missione risolta.",
+   "benefit": "Risolvi",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "125": {
+   "ability": "Dopo un Vanto, ottieni $1 per ogni stella che hai piazzato (in totale).",
+   "benefit": "Vantati",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "126": {
+   "ability": "Ogni volta che Fondi, tutti gli avversari diminuiscono di 1 ogni segnalino sui tracciati.",
+   "benefit": "Fondi",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "127": {
+   "ability": "Guarda le 2 carte in cima a un qualsiasi mazzo, poi ottieni 1 di esse. [Meld-2] Elimina una mappa per ottenere il suo bonus.",
+   "meld": "Ottieni $1 per ogni meteorite che controlli (max $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "128": {
+   "ability": "Raccogli OPPURE scarta una carta per Vantarti. [Meld-2] Ottieni la carta in cima a un qualsiasi mazzo.",
+   "meld": "Ottieni $1 per ogni stella che hai piazzato.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "129": {
+   "ability": "Ottieni una carta dalla pila di ritiro in mano. [Meld-2] Ritira fino a 2 carte.",
+   "meld": "Ottieni $4 se la pila di ritiro è vuota; altrimenti ottieni $2.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "130": {
+   "ability": "Elimina una corruzione per ottenere monete pari al suo valore OPPURE elimina una mappa per ottenere $2.",
+   "m": [
+    "ability"
+   ]
+  },
+  "131": {
+   "ability": "Ottieni [Guile] per ogni stella che hai piazzato e [Power] per ogni stella che non hai piazzato.",
+   "m": [
+    "ability"
+   ]
+  },
+  "132": {
+   "ability": "Ottieni una carta dalla pila di ritiro in mano. Puoi eliminare una corruzione per ottenere il valore base della carta e attivarne l'abilità.",
+   "m": [
+    "ability"
+   ]
+  },
+  "133": {
+   "ability": "Ogni volta che sconfiggi, tutti gli avversari diminuiscono prima di 1 ogni segnalino sui tracciati.",
+   "benefit": "Sconfiggi",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "134": {
+   "ability": "Ogni volta che Raccogli, puoi scartare una carta per considerare “/” come “+”.",
+   "benefit": "Raccogli",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "135": {
+   "ability": "Sconfiggi. Se lo fai, ottieni $1. [Meld-2] Se elimini un lavoratore, ottieni [Guile] [Power].",
+   "meld": "Ottieni $1 per ogni corruzione (max $3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "136": {
+   "ability": "Ottieni una carta a faccia in su o la carta in cima a un qualsiasi mazzo. [Meld-2] Ritira fino a 2 carte; ottieni [Guile] per ciascuna.",
+   "meld": "Ottieni $1 per ogni colore diverso tra le carte che controlli.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "137": {
+   "ability": "Ottieni la carta in cima a un qualsiasi mazzo, poi puoi Sconfiggere.",
+   "m": [
+    "ability"
+   ]
+  },
+  "138": {
+   "ability": "Potenzia. Per ogni lavoratore piazzato, ottieni [Guile] oppure $1.",
+   "m": [
+    "ability"
+   ]
+  },
+  "139": {
+   "ability": "Muoviti. Se lo fai, ottieni la carta in cima a un qualsiasi mazzo.",
+   "m": [
+    "ability"
+   ]
+  },
+  "140": {
+   "ability": "Scarta 2 carte per ottenere 2 carte a faccia in su. [Meld-2] Elimina una carta per ottenere $4.",
+   "meld": "Ottieni $1 per ogni carta attiva con un lavoratore (max 3).",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "141": {
+   "ability": "Ogni volta che Raccogli, puoi scegliere un beneficio da ottenere di nuovo.",
+   "benefit": "Raccogli",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "142": {
+   "ability": "Vantati se hai almeno 2 segnalini mappa OPPURE elimina un segnalino mappa per ottenere una carta a faccia in su in mano.",
+   "m": [
+    "ability"
+   ]
+  },
+  "143": {
+   "ability": "Ottieni 2 carte a faccia in su, poi elimina 1 carta. [Meld-2] Elimina un lavoratore per Vantarti.",
+   "meld": "Ottieni $3 se hai 3 lavoratori o meno.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "144": {
+   "ability": "Ogni volta che Risolvi, puoi ritirare fino a 3 carte. Ottieni il valore base di ogni carta ritirata.",
+   "benefit": "Risolvi",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "145": {
+   "ability": "Ottieni [Guile] per ogni carta nella tua fila attiva OPPURE ottieni [Power] per ogni carta in mano.",
+   "m": [
+    "ability"
+   ]
+  },
+  "146": {
+   "ability": "Ottieni 1 carta a faccia in su, poi recupera 1 carta. [Meld-2] Ottieni [Guile] per ogni carta in mano.",
+   "meld": "Elimina una carta che controlli per ottenere $3.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "147": {
+   "ability": "Dopo un Vanto, ottieni $1 per ogni segnalino mappa.",
+   "benefit": "Vantati",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "148": {
+   "ability": "Fondi. Poi, se hai almeno 3 corruzioni, ottieni un lavoratore.",
+   "m": [
+    "ability"
+   ]
+  },
+  "149": {
+   "ability": "Muoviti OPPURE elimina una carta per Vantarti. [Meld-2] Ottieni [Power] per ogni gloria.",
+   "meld": "Elimina 1 corruzione per ottenere $4.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "150": {
+   "ability": "Ogni volta che Fondi, recupera 1 carta oppure ottieni 1 segnalino mappa dalla riserva (nessun bonus).",
+   "benefit": "Fondi",
+   "m": [
+    "ability",
+    "benefit"
+   ]
+  },
+  "151": {
+   "ability": "Ripristina tutti i lavoratori OPPURE Sconfiggi. Se qui non c'è corruzione, ottieni un qualsiasi beneficio qui.",
+   "m": [
+    "ability"
+   ]
+  },
+  "152": {
+   "ability": "Sconfiggi, poi ottieni una carta a faccia in su. [Meld-2] Ripristina e ottieni $1.",
+   "meld": "Elimina fino a 2 segnalini mappa per ottenere $2 per ciascuno.",
+   "m": [
+    "ability",
+    "meld"
+   ]
+  },
+  "153": {
+   "ability": "Ogni volta che sconfiggi, ottieni 1 lavoratore del colore di una carta che controlli.",
+   "benefit": "Sconfiggi",
+   "m": [
+    "ability",
+    "benefit"
    ]
   }
  },

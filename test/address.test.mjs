@@ -79,6 +79,7 @@ test("a full view reads as short, plain words", () => {
   query.text = "vanquish";
   query.type = { team: false, item: false, meteorite: false, quest: true, mech: false };
   query.expansion.gc = false;
+  query.expansion.dm = false;
   assert.equal(toSearchParams(query), "find=vanquish&kind=quest&expansion=base");
 });
 

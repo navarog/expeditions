@@ -27,4 +27,5 @@ export const expansionName = (t, expansion) =>
   ({
     core: t("core expansion"),
     gc: t("gc expansion"),
+    dm: t("dm expansion"),
   })[expansion] || t("{expansion} expansion", { expansion });
